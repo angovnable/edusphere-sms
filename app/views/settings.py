@@ -5,23 +5,6 @@ from ..auth_utils import login_required, get_current_user, hash_password, check_
 
 bp = Blueprint('settings', __name__, url_prefix='/settings')
 
-def run_query(sql, params=()):
-    """Run a write query on either SQLite or MySQL."""
-    db = get_db()
-    try:
-        if os.environ.get('DATABASE_URL'):
-            # MySQL — use %s placeholders
-            sql = sql.replace('?', '%s')
-            cursor = db.cursor()
-            cursor.execute(sql, params)
-            cursor.close()
-        else:
-            # SQLite
-            db.execute(sql, params)
-        db.commit()
-    finally:
-        db.close()
-
 @bp.route('/')
 @login_required
 def index():
@@ -48,9 +31,11 @@ def change_password():
         flash('New passwords do not match.', 'danger')
         return redirect(url_for('settings.index'))
 
-    run_query("UPDATE users SET password_hash=? WHERE id=?",
-              (hash_password(new_pwd), user['id']))
-
+    db = get_db()
+    db.execute("UPDATE users SET password_hash=? WHERE id=?",
+               (hash_password(new_pwd), user['id']))
+    db.commit()
+    db.close()
     flash('Password changed successfully!', 'success')
     return redirect(url_for('settings.index'))
 
@@ -58,7 +43,10 @@ def change_password():
 @login_required
 def update_profile():
     user = get_current_user()
-    run_query("UPDATE users SET full_name=?, email=? WHERE id=?",
-              (request.form.get('full_name'), request.form.get('email'), user['id']))
+    db = get_db()
+    db.execute("UPDATE users SET full_name=?, email=? WHERE id=?",
+               (request.form.get('full_name'), request.form.get('email'), user['id']))
+    db.commit()
+    db.close()
     flash('Profile updated successfully!', 'success')
     return redirect(url_for('settings.index'))
