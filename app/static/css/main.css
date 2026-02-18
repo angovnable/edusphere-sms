@@ -273,7 +273,7 @@ input, select, textarea, button { font-family: inherit; }
   flex-shrink: 0;
 }
 .user-info { flex: 1; min-width: 0; }
-.user-info strong { color: white; font-size: .825rem; display: block; text-overflow: ellipsis; white-space: nowrap; overflow: hidden; }
+.user-info strong { color: white; font-size: .825rem; display: block; truncate: ellipsis; white-space: nowrap; overflow: hidden; }
 .user-info span { color: rgba(255,255,255,.4); font-size: .7rem; display: block; }
 
 /* ── MAIN CONTENT ─────────────────────────────────────────────────────────── */

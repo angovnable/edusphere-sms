@@ -34,11 +34,12 @@ def create_app():
     from .views.analytics import bp as analytics_bp
     from .views.admin import bp as admin_bp
     from .views.reports import bp as reports_bp
+    from .views.settings import bp as settings_bp
 
     for bp in [auth_bp, dash_bp, students_bp, fees_bp, exams_bp,
                attendance_bp, staff_bp, cbc_bp, timetable_bp,
                comms_bp, inventory_bp, library_bp, discipline_bp,
-               parent_bp, analytics_bp, admin_bp, reports_bp]:
+               parent_bp, analytics_bp, admin_bp, reports_bp, settings_bp]:
         app.register_blueprint(bp)
 
     return app

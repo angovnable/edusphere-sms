@@ -1,0 +1,151 @@
+{% extends 'base.html' %}
+{% block title %}Settings{% endblock %}
+{% block breadcrumb %}Settings{% endblock %}
+{% block content %}
+<div class="page-header">
+  <div>
+    <h1 class="page-title">Account Settings</h1>
+    <p class="page-subtitle">Manage your profile and password</p>
+  </div>
+</div>
+
+<div style="display:grid;grid-template-columns:1fr 1fr;gap:20px;max-width:800px">
+
+  <!-- Profile -->
+  <div class="card">
+    <div class="card-header">
+      <span class="card-title">👤 My Profile</span>
+    </div>
+    <div class="card-body">
+      <!-- Avatar -->
+      <div style="text-align:center;margin-bottom:24px">
+        <div class="user-avatar" style="width:64px;height:64px;font-size:1.6rem;margin:0 auto 12px">
+          {{ user.full_name[0] }}
+        </div>
+        <div style="font-weight:600;color:var(--navy)">{{ user.full_name }}</div>
+        <div style="font-size:.8rem;color:var(--gray-500)">{{ user.role_name.replace('_',' ').title() }}</div>
+      </div>
+      <form method="POST" action="{{ url_for('settings.update_profile') }}" data-validate>
+        <div class="form-group">
+          <label class="form-label">Full Name *</label>
+          <input type="text" name="full_name" class="form-control" value="{{ user.full_name }}" required>
+        </div>
+        <div class="form-group">
+          <label class="form-label">Email</label>
+          <input type="email" name="email" class="form-control" value="{{ user.email or '' }}">
+        </div>
+        <div class="form-group">
+          <label class="form-label">Username</label>
+          <input type="text" class="form-control" value="{{ user.username }}" disabled style="background:var(--gray-100);color:var(--gray-500)">
+          <div style="font-size:.75rem;color:var(--gray-400);margin-top:4px">Username cannot be changed</div>
+        </div>
+        <button type="submit" class="btn btn-primary" style="width:100%;justify-content:center">
+          Save Profile
+        </button>
+      </form>
+    </div>
+  </div>
+
+  <!-- Change Password -->
+  <div class="card">
+    <div class="card-header">
+      <span class="card-title">🔒 Change Password</span>
+    </div>
+    <div class="card-body">
+      <form method="POST" action="{{ url_for('settings.change_password') }}" data-validate>
+        <div class="form-group">
+          <label class="form-label">Current Password *</label>
+          <input type="password" name="current_password" class="form-control" 
+                 placeholder="Enter current password" required>
+        </div>
+        <div class="form-group">
+          <label class="form-label">New Password *</label>
+          <input type="password" name="new_password" class="form-control" 
+                 placeholder="Min. 6 characters" required id="newpwd">
+        </div>
+        <div class="form-group">
+          <label class="form-label">Confirm New Password *</label>
+          <input type="password" name="confirm_password" class="form-control" 
+                 placeholder="Repeat new password" required id="confirmpwd">
+        </div>
+
+        <!-- Password strength indicator -->
+        <div style="margin-bottom:16px">
+          <div style="font-size:.75rem;color:var(--gray-500);margin-bottom:6px">Password strength</div>
+          <div class="progress">
+            <div class="progress-bar" id="strengthBar" style="width:0%;transition:.3s"></div>
+          </div>
+          <div style="font-size:.75rem;margin-top:4px" id="strengthText"></div>
+        </div>
+
+        <div style="background:rgba(61,127,212,.08);border-radius:8px;padding:12px;margin-bottom:16px;font-size:.8rem;color:var(--navy)">
+          💡 Use at least 8 characters with a mix of letters, numbers and symbols for a strong password.
+        </div>
+
+        <button type="submit" class="btn btn-success" style="width:100%;justify-content:center">
+          🔒 Change Password
+        </button>
+      </form>
+    </div>
+  </div>
+
+</div>
+
+<!-- Account info -->
+<div class="card" style="max-width:800px;margin-top:20px">
+  <div class="card-header"><span class="card-title">ℹ️ Account Information</span></div>
+  <div class="card-body">
+    <div style="display:grid;grid-template-columns:repeat(3,1fr);gap:16px">
+      <div>
+        <div style="font-size:.75rem;color:var(--gray-500);text-transform:uppercase;font-weight:600;margin-bottom:4px">Role</div>
+        <span class="badge badge-navy">{{ user.role_name.replace('_',' ').title() }}</span>
+      </div>
+      <div>
+        <div style="font-size:.75rem;color:var(--gray-500);text-transform:uppercase;font-weight:600;margin-bottom:4px">Last Login</div>
+        <span style="font-size:.875rem;font-weight:500">{{ user.last_login[:16] if user.last_login else 'First login' }}</span>
+      </div>
+      <div>
+        <div style="font-size:.75rem;color:var(--gray-500);text-transform:uppercase;font-weight:600;margin-bottom:4px">Status</div>
+        <span class="badge badge-green">Active</span>
+      </div>
+    </div>
+  </div>
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script>
+// Password strength checker
+document.getElementById('newpwd').addEventListener('input', function() {
+  const pwd = this.value;
+  const bar = document.getElementById('strengthBar');
+  const text = document.getElementById('strengthText');
+  let score = 0;
+  if (pwd.length >= 6) score++;
+  if (pwd.length >= 10) score++;
+  if (/[A-Z]/.test(pwd)) score++;
+  if (/[0-9]/.test(pwd)) score++;
+  if (/[^A-Za-z0-9]/.test(pwd)) score++;
+
+  const levels = [
+    { label: '', color: '', width: '0%' },
+    { label: 'Very Weak', color: '#ef4444', width: '20%' },
+    { label: 'Weak', color: '#f59e0b', width: '40%' },
+    { label: 'Fair', color: '#f59e0b', width: '60%' },
+    { label: 'Strong', color: '#10b981', width: '80%' },
+    { label: 'Very Strong', color: '#10b981', width: '100%' },
+  ];
+  const level = levels[Math.min(score, 5)];
+  bar.style.width = level.width;
+  bar.style.background = level.color;
+  text.textContent = level.label;
+  text.style.color = level.color;
+});
+
+// Confirm password match checker
+document.getElementById('confirmpwd').addEventListener('input', function() {
+  const match = this.value === document.getElementById('newpwd').value;
+  this.style.borderColor = this.value ? (match ? '#10b981' : '#ef4444') : '';
+});
+</script>
+{% endblock %}
