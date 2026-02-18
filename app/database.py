@@ -81,3 +81,18 @@ class CursorWrapper:
 
     def __iter__(self):
         return iter(self._cursor.fetchall())
+
+
+def init_db():
+    """Initialize database tables - only runs on SQLite (local dev)."""
+    if DATABASE_URL:
+        return  # MySQL tables managed separately
+    import sqlite3
+    conn = sqlite3.connect(DATABASE)
+    # Tables already exist from original database.py
+    conn.close()
+
+def seed_db():
+    """Seed demo data - only runs on SQLite (local dev)."""
+    if DATABASE_URL:
+        return  # Don't seed production MySQL
