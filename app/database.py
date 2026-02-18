@@ -1,18 +1,34 @@
-"""
-Database layer using Python sqlite3 directly.
-Production: Replace with SQLAlchemy + MySQL.
-"""
 import sqlite3
 import os
+import re
 
 DATABASE = os.path.join(os.path.dirname(os.path.dirname(__file__)), 'sms.db')
+DATABASE_URL = os.environ.get('DATABASE_URL')
+USING_MYSQL = DATABASE_URL is not None
 
 def get_db():
-    conn = sqlite3.connect(DATABASE)
-    conn.row_factory = sqlite3.Row
-    conn.execute("PRAGMA foreign_keys = ON")
+    if not USING_MYSQL:
+        # Local development — use SQLite
+        conn = sqlite3.connect(DATABASE)
+        conn.row_factory = sqlite3.Row
+        conn.execute("PRAGMA foreign_keys = ON")
+        return conn
+    # Production — use MySQL
+    import pymysql
+    import pymysql.cursors
+    m = re.match(r'mysql://([^:]+):([^@]+)@([^:]+):(\d+)/(.+)', DATABASE_URL)
+    user, password, host, port, db = m.groups()
+    conn = pymysql.connect(
+        host=host,
+        port=int(port),
+        user=user,
+        password=password,
+        database=db,
+        cursorclass=pymysql.cursors.DictCursor,
+        autocommit=True,
+        charset='utf8mb4'
+    )
     return conn
-
 def init_db():
     conn = get_db()
     c = conn.cursor()
