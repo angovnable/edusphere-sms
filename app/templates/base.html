@@ -96,7 +96,7 @@
       </div>
       <div class="topbar-actions">
         <span class="term-badge">Term 1 · 2025</span>
-        <button class="icon-btn" onclick="window.location.href='{{ url_for('comms.index') }}'">📢<span class="notif-dot"></span></button>
+        <button class="icon-btn" onclick="location.href='/comms'">📢<span class="notif-dot"></span></button>
       </div>
     </header>
     {% with messages = get_flashed_messages(with_categories=true) %}
