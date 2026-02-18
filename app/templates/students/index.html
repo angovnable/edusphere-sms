@@ -1,0 +1,86 @@
+{% extends 'base.html' %}
+{% block title %}Students{% endblock %}
+{% block breadcrumb %}Students{% endblock %}
+{% block content %}
+<div class="page-header">
+  <div>
+    <h1 class="page-title">Student Management</h1>
+    <p class="page-subtitle">{{ students|length }} students found</p>
+  </div>
+  <a href="{{ url_for('students.add') }}" class="btn btn-primary">+ Enroll Student</a>
+</div>
+
+<!-- Filters -->
+<div class="card" style="margin-bottom:20px">
+  <div class="card-body" style="padding:16px">
+    <form method="GET" style="display:flex;gap:12px;align-items:center;flex-wrap:wrap">
+      <input type="text" name="q" value="{{ q }}" class="form-control" placeholder="Search by name or admission no..." style="max-width:260px">
+      <select name="class_id" class="form-select" style="max-width:180px">
+        <option value="">All Classes</option>
+        {% for cls in classes %}
+        <option value="{{ cls.id }}" {{ 'selected' if class_id==cls.id|string }}>{{ cls.name }}</option>
+        {% endfor %}
+      </select>
+      <select name="status" class="form-select" style="max-width:140px">
+        <option value="active" {{ 'selected' if status=='active' }}>Active</option>
+        <option value="inactive" {{ 'selected' if status=='inactive' }}>Inactive</option>
+        <option value="all" {{ 'selected' if status=='all' }}>All</option>
+      </select>
+      <button type="submit" class="btn btn-sky">Filter</button>
+      <a href="{{ url_for('students.index') }}" class="btn btn-outline">Reset</a>
+      <button type="button" class="btn btn-outline" onclick="exportTableCSV('studentsTable','students.csv')" style="margin-left:auto">⬇ Export CSV</button>
+    </form>
+  </div>
+</div>
+
+<div class="card">
+  <div class="table-responsive">
+    <table id="studentsTable">
+      <thead>
+        <tr>
+          <th>Student</th>
+          <th>Admission No.</th>
+          <th>Class</th>
+          <th>Stream</th>
+          <th>Gender</th>
+          <th>DOB</th>
+          <th>Status</th>
+          <th>Actions</th>
+        </tr>
+      </thead>
+      <tbody>
+        {% for s in students %}
+        <tr>
+          <td>
+            <div class="student-cell">
+              <div class="student-avatar {{ 'female' if s.gender=='F' else '' }}">{{ s.full_name[0] }}</div>
+              <div class="student-info"><strong>{{ s.full_name }}</strong></div>
+            </div>
+          </td>
+          <td><span class="badge badge-gray">{{ s.admission_no }}</span></td>
+          <td>{{ s.class_name or '—' }}</td>
+          <td>{{ s.stream_name or '—' }}</td>
+          <td>{{ '♀ Female' if s.gender=='F' else '♂ Male' }}</td>
+          <td style="color:var(--gray-500);font-size:.82rem">{{ s.dob or '—' }}</td>
+          <td>
+            {% if s.is_active %}
+            <span class="badge badge-green">Active</span>
+            {% else %}
+            <span class="badge badge-gray">Inactive</span>
+            {% endif %}
+          </td>
+          <td>
+            <div style="display:flex;gap:6px">
+              <a href="{{ url_for('students.view', id=s.id) }}" class="btn btn-outline btn-xs">View</a>
+              <a href="{{ url_for('students.edit', id=s.id) }}" class="btn btn-outline btn-xs">Edit</a>
+            </div>
+          </td>
+        </tr>
+        {% else %}
+        <tr><td colspan="8"><div class="empty-state"><div class="empty-icon">👨‍🎓</div><h3>No students found</h3><p>Try adjusting your filters or enroll a new student.</p></div></td></tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+</div>
+{% endblock %}

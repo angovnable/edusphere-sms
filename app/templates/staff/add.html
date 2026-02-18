@@ -1,0 +1,32 @@
+{% extends 'base.html' %}
+{% block title %}Add Staff{% endblock %}
+{% block breadcrumb %}Staff / Add{% endblock %}
+{% block content %}
+<div class="page-header"><h1 class="page-title">Add Staff Member</h1><a href="{{ url_for('staff.index') }}" class="btn btn-outline">← Back</a></div>
+<div class="card" style="max-width:760px"><div class="card-body">
+  <form method="POST" data-validate>
+    <div class="form-grid">
+      <div class="form-group col-span-2"><label class="form-label">Full Name *</label><input type="text" name="full_name" class="form-control" required></div>
+      <div class="form-group"><label class="form-label">Email</label><input type="email" name="email" class="form-control"></div>
+      <div class="form-group"><label class="form-label">Phone</label><input type="text" name="phone" class="form-control" placeholder="07XXXXXXXX"></div>
+      <div class="form-group"><label class="form-label">Role</label>
+        <select name="role" class="form-select"><option>Teacher</option><option>Head Teacher</option><option>Deputy Principal</option><option>Principal</option><option>Support Staff</option></select>
+      </div>
+      <div class="form-group"><label class="form-label">Department</label>
+        <select name="department_id" class="form-select"><option value="">None</option>{% for d in departments %}<option value="{{ d.id }}">{{ d.name }}</option>{% endfor %}</select>
+      </div>
+      <div class="form-group"><label class="form-label">Gender</label>
+        <select name="gender" class="form-select"><option value="">—</option><option value="M">Male</option><option value="F">Female</option></select>
+      </div>
+      <div class="form-group"><label class="form-label">Date of Birth</label><input type="date" name="dob" class="form-control"></div>
+      <div class="form-group"><label class="form-label">Hire Date</label><input type="date" name="hire_date" class="form-control"></div>
+      <div class="form-group"><label class="form-label">National ID</label><input type="text" name="national_id" class="form-control"></div>
+      <div class="form-group col-span-2"><label class="form-label">Qualifications</label><input type="text" name="qualification" class="form-control" placeholder="e.g. B.Ed. (Arts), TSC Registered"></div>
+    </div>
+    <div style="display:flex;gap:10px;justify-content:flex-end;margin-top:8px">
+      <a href="{{ url_for('staff.index') }}" class="btn btn-outline">Cancel</a>
+      <button type="submit" class="btn btn-primary">Add Staff Member</button>
+    </div>
+  </form>
+</div></div>
+{% endblock %}

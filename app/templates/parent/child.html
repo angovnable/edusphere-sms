@@ -1,0 +1,89 @@
+{% extends 'base.html' %}
+{% block title %}{{ student.full_name }}{% endblock %}
+{% block breadcrumb %}Parent / {{ student.full_name }}{% endblock %}
+{% block content %}
+<div class="page-header">
+  <div style="display:flex;align-items:center;gap:12px">
+    <div class="student-avatar {{ 'female' if student.gender=='F' else '' }}" style="width:50px;height:50px;font-size:1.2rem">{{ student.full_name[0] }}</div>
+    <div><h1 class="page-title">{{ student.full_name }}</h1><p class="page-subtitle">{{ student.class_name }} {{ student.stream_name }} · {{ student.admission_no }}</p></div>
+  </div>
+  <a href="{{ url_for('parent.index') }}" class="btn btn-outline">← Back</a>
+</div>
+<div class="tabs">
+  <button class="tab-btn active" data-tab="tp-results">Results</button>
+  <button class="tab-btn" data-tab="tp-fees">Fees</button>
+  <button class="tab-btn" data-tab="tp-att">Attendance</button>
+  <button class="tab-btn" data-tab="tp-ann">Notices</button>
+</div>
+<div id="tp-results" class="tab-panel active">
+  <div class="card"><div class="card-header"><span class="card-title">Exam Results</span></div>
+  <div class="table-responsive"><table>
+    <thead><tr><th>Exam</th><th>Subject</th><th>Marks</th><th>Grade</th><th>Date</th></tr></thead>
+    <tbody>
+      {% for r in results %}
+      <tr>
+        <td>{{ r.exam_name }}</td><td>{{ r.subject }}</td>
+        <td style="font-weight:600">{{ r.marks }}</td>
+        <td><span class="badge {{ 'badge-green' if r.grade=='A' else 'badge-blue' if r.grade=='B' else 'badge-gold' if r.grade=='C' else 'badge-rose' }}">{{ r.grade }}</span></td>
+        <td style="color:var(--gray-500);font-size:.82rem">{{ r.exam_date }}</td>
+      </tr>
+      {% else %}
+      <tr><td colspan="5" style="text-align:center;padding:32px;color:var(--gray-400)">No results available.</td></tr>
+      {% endfor %}
+    </tbody>
+  </table></div></div>
+</div>
+<div id="tp-fees" class="tab-panel">
+  <div class="card">
+    {% if invoice %}
+    <div class="card-body">
+      <div style="display:grid;grid-template-columns:repeat(3,1fr);gap:16px;margin-bottom:20px">
+        <div style="text-align:center;padding:16px;background:var(--gray-50);border-radius:var(--radius)">
+          <div style="font-size:1.4rem;font-weight:700;color:var(--navy)">KES {{ "{:,.0f}".format(invoice.total_amount) }}</div>
+          <div style="font-size:.78rem;color:var(--gray-500)">Total Billed</div>
+        </div>
+        <div style="text-align:center;padding:16px;background:rgba(16,185,129,.08);border-radius:var(--radius)">
+          <div style="font-size:1.4rem;font-weight:700;color:var(--emerald)">KES {{ "{:,.0f}".format(invoice.paid_amount) }}</div>
+          <div style="font-size:.78rem;color:var(--gray-500)">Paid</div>
+        </div>
+        <div style="text-align:center;padding:16px;background:rgba(239,68,68,.08);border-radius:var(--radius)">
+          <div style="font-size:1.4rem;font-weight:700;color:var(--rose)">KES {{ "{:,.0f}".format(invoice.total_amount - invoice.paid_amount) }}</div>
+          <div style="font-size:.78rem;color:var(--gray-500)">Balance</div>
+        </div>
+      </div>
+      <div class="progress"><div class="progress-bar green" style="width:{{ (invoice.paid_amount/invoice.total_amount*100)|int if invoice.total_amount else 0 }}%"></div></div>
+      <div style="margin-top:16px;padding:14px;background:rgba(61,127,212,.08);border-radius:var(--radius);font-size:.875rem;color:var(--navy)">
+        📱 Pay via M-Pesa: Paybill <strong>123456</strong>, Account: <strong>{{ student.admission_no }}</strong>
+      </div>
+    </div>
+    {% else %}
+    <div class="empty-state"><div class="empty-icon">💰</div><h3>No invoices</h3></div>
+    {% endif %}
+  </div>
+</div>
+<div id="tp-att" class="tab-panel">
+  <div class="card"><div class="card-body">
+    <div style="display:grid;grid-template-columns:repeat(auto-fill,minmax(72px,1fr));gap:8px">
+      {% for a in attendance %}
+      <div style="text-align:center;padding:8px;border-radius:8px;font-size:.78rem;
+        background:{{ 'rgba(16,185,129,.1)' if a['status']=='P' else 'rgba(239,68,68,.1)' if a['status']=='A' else 'rgba(245,158,11,.1)' }};
+        color:{{ 'var(--emerald)' if a['status']=='P' else 'var(--rose)' if a['status']=='A' else 'var(--amber)' }}">
+        <div style="font-weight:700">{{ {'P':'✓','A':'✗','L':'L'}.get(a['status'],'?') }}</div>
+        <div>{{ a['date'][-5:] }}</div>
+      </div>
+      {% endfor %}
+    </div>
+  </div></div>
+</div>
+<div id="tp-ann" class="tab-panel">
+  <div class="card"><div class="card-body" style="padding:0">
+    {% for ann in announcements %}
+    <div style="padding:16px 20px;border-bottom:1px solid var(--gray-100)">
+      <strong style="font-size:.9rem">{{ ann.title }}</strong>
+      <p style="font-size:.82rem;color:var(--gray-600);margin-top:4px">{{ ann.content }}</p>
+      <div style="font-size:.75rem;color:var(--gray-400);margin-top:4px">{{ ann.created_at[:10] }}</div>
+    </div>
+    {% endfor %}
+  </div></div>
+</div>
+{% endblock %}

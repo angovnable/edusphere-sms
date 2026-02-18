@@ -1,0 +1,191 @@
+{% extends 'base.html' %}
+{% block title %}{{ student.full_name }}{% endblock %}
+{% block breadcrumb %}Students / {{ student.full_name }}{% endblock %}
+{% block content %}
+<div class="page-header">
+  <div style="display:flex;align-items:center;gap:16px">
+    <div class="student-avatar {{ 'female' if student.gender=='F' else '' }}" style="width:56px;height:56px;font-size:1.3rem">
+      {{ student.full_name[0] }}
+    </div>
+    <div>
+      <h1 class="page-title">{{ student.full_name }}</h1>
+      <p class="page-subtitle">
+        <span class="badge badge-gray">{{ student.admission_no }}</span>
+        {{ student.class_name }} {{ student.stream_name }}
+        {% if student.is_active %}<span class="badge badge-green" style="margin-left:6px">Active</span>
+        {% else %}<span class="badge badge-gray" style="margin-left:6px">Inactive</span>{% endif %}
+      </p>
+    </div>
+  </div>
+  <div style="display:flex;gap:8px">
+    <a href="{{ url_for('students.edit', id=student.id) }}" class="btn btn-outline">✏ Edit</a>
+    <a href="{{ url_for('reports.report_card') }}?student_id={{ student.id }}" class="btn btn-sky">📄 Report Card</a>
+    <a href="{{ url_for('reports.fee_statement') }}?student_id={{ student.id }}" class="btn btn-gold">💰 Fee Statement</a>
+  </div>
+</div>
+
+<div class="tabs">
+  <button class="tab-btn active" data-tab="tab-profile">Profile</button>
+  <button class="tab-btn" data-tab="tab-results">Exam Results</button>
+  <button class="tab-btn" data-tab="tab-attendance">Attendance</button>
+  <button class="tab-btn" data-tab="tab-fees">Fees</button>
+  <button class="tab-btn" data-tab="tab-discipline">Discipline</button>
+</div>
+
+<!-- Profile tab -->
+<div id="tab-profile" class="tab-panel active">
+  <div style="display:grid;grid-template-columns:1fr 1fr;gap:20px">
+    <div class="card">
+      <div class="card-header"><span class="card-title">Personal Details</span></div>
+      <div class="card-body">
+        <table style="width:100%">
+          {% for label, val in [
+            ('Full Name', student.full_name),
+            ('Admission No.', student.admission_no),
+            ('Gender', 'Female' if student.gender=='F' else 'Male'),
+            ('Date of Birth', student.dob or '—'),
+            ('Class', (student.class_name or '—') + ' ' + (student.stream_name or '')),
+            ('NEMIS No.', student.nemis_no or '—'),
+            ('Admission Date', student.admission_date),
+            ('Address', student.address or '—'),
+          ] %}
+          <tr>
+            <td style="color:var(--gray-500);font-size:.82rem;padding:8px 0;width:40%">{{ label }}</td>
+            <td style="font-weight:500;padding:8px 0">{{ val }}</td>
+          </tr>
+          {% endfor %}
+        </table>
+      </div>
+    </div>
+    <div class="card">
+      <div class="card-header"><span class="card-title">Medical & Parents</span></div>
+      <div class="card-body">
+        {% if student.medical_notes %}
+        <div style="background:rgba(239,68,68,.06);border-left:3px solid var(--rose);border-radius:6px;padding:10px 14px;margin-bottom:16px;font-size:.875rem">
+          <strong style="color:var(--rose)">⚕ Medical Notes</strong><br>{{ student.medical_notes }}
+        </div>
+        {% endif %}
+        {% if parents %}
+        <div style="font-size:.8rem;font-weight:600;color:var(--gray-500);text-transform:uppercase;letter-spacing:.05em;margin-bottom:10px">Linked Parents</div>
+        {% for p in parents %}
+        <div style="display:flex;align-items:center;gap:10px;padding:10px;border:1px solid var(--gray-200);border-radius:8px;margin-bottom:8px">
+          <div style="width:36px;height:36px;border-radius:50%;background:linear-gradient(135deg,var(--purple),#ec4899);display:flex;align-items:center;justify-content:center;color:white;font-weight:600;font-size:.8rem">{{ p.full_name[0] }}</div>
+          <div>
+            <strong style="font-size:.875rem">{{ p.full_name }}</strong>
+            {% if p.is_primary %}<span class="badge badge-gold" style="margin-left:4px">Primary</span>{% endif %}
+            <div style="font-size:.78rem;color:var(--gray-500)">{{ p.phone }} · {{ p.relationship }}</div>
+          </div>
+        </div>
+        {% endfor %}
+        {% else %}
+        <p style="color:var(--gray-400);font-size:.875rem">No parents linked.</p>
+        {% endif %}
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- Results tab -->
+<div id="tab-results" class="tab-panel">
+  <div class="card">
+    <div class="card-header"><span class="card-title">Exam Results History</span></div>
+    <div class="table-responsive">
+      <table>
+        <thead><tr><th>Exam</th><th>Subject</th><th>Marks</th><th>Grade</th></tr></thead>
+        <tbody>
+          {% for r in results %}
+          <tr>
+            <td>{{ r.exam_name }}</td>
+            <td>{{ r.subject_name }}</td>
+            <td>{{ r.marks }}</td>
+            <td>
+              <span class="badge {{ 'badge-green' if r.grade=='A' else 'badge-blue' if r.grade=='B' else 'badge-gold' if r.grade=='C' else 'badge-rose' }}">{{ r.grade }}</span>
+            </td>
+          </tr>
+          {% else %}
+          <tr><td colspan="4" style="text-align:center;color:var(--gray-400);padding:32px">No exam results recorded.</td></tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+  </div>
+</div>
+
+<!-- Attendance tab -->
+<div id="tab-attendance" class="tab-panel">
+  <div class="card">
+    <div class="card-header"><span class="card-title">Recent Attendance</span></div>
+    <div class="card-body">
+      <div style="display:grid;grid-template-columns:repeat(auto-fill,minmax(80px,1fr));gap:8px">
+        {% for a in attendance %}
+        <div style="padding:8px;border-radius:8px;text-align:center;font-size:.78rem;
+          background:{{ 'rgba(16,185,129,.1)' if a.status=='P' else 'rgba(239,68,68,.1)' if a.status=='A' else 'rgba(245,158,11,.1)' }};
+          color:{{ 'var(--emerald)' if a.status=='P' else 'var(--rose)' if a.status=='A' else 'var(--amber)' }}">
+          <div style="font-weight:700">{{ {'P':'✓','A':'✗','L':'L'}[a.status] }}</div>
+          <div>{{ a.date[-5:] }}</div>
+        </div>
+        {% endfor %}
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- Fees tab -->
+<div id="tab-fees" class="tab-panel">
+  <div class="card">
+    <div class="card-header">
+      <span class="card-title">Fee Invoices</span>
+      <a href="{{ url_for('fees.add_payment') }}?student_id={{ student.id }}" class="btn btn-gold btn-sm">Record Payment</a>
+    </div>
+    <div class="table-responsive">
+      <table>
+        <thead><tr><th>Term</th><th>Total</th><th>Paid</th><th>Balance</th><th>Status</th></tr></thead>
+        <tbody>
+          {% for inv in invoices %}
+          <tr>
+            <td>{{ inv.term_name or 'N/A' }}</td>
+            <td>KES {{ "{:,.0f}".format(inv.total_amount) }}</td>
+            <td>KES {{ "{:,.0f}".format(inv.paid_amount) }}</td>
+            <td style="font-weight:600;color:{{ 'var(--emerald)' if inv.total_amount==inv.paid_amount else 'var(--rose)' }}">
+              KES {{ "{:,.0f}".format(inv.total_amount - inv.paid_amount) }}
+            </td>
+            <td>
+              <span class="badge {{ 'badge-green' if inv.status=='paid' else 'badge-gold' if inv.status=='partial' else 'badge-rose' }}">
+                {{ inv.status.title() }}
+              </span>
+            </td>
+          </tr>
+          {% else %}
+          <tr><td colspan="5" style="text-align:center;color:var(--gray-400);padding:32px">No invoices.</td></tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+  </div>
+</div>
+
+<!-- Discipline tab -->
+<div id="tab-discipline" class="tab-panel">
+  <div class="card">
+    <div class="card-header"><span class="card-title">Discipline Record</span></div>
+    <div class="table-responsive">
+      <table>
+        <thead><tr><th>Date</th><th>Type</th><th>Severity</th><th>Description</th><th>Action Taken</th></tr></thead>
+        <tbody>
+          {% for inc in incidents %}
+          <tr>
+            <td>{{ inc.date }}</td>
+            <td>{{ inc.type }}</td>
+            <td><span class="badge {{ 'badge-rose' if inc.severity=='Major' else 'badge-gold' if inc.severity=='Moderate' else 'badge-gray' }}">{{ inc.severity }}</span></td>
+            <td style="font-size:.85rem">{{ inc.description or '—' }}</td>
+            <td style="font-size:.85rem">{{ inc.action_taken or '—' }}</td>
+          </tr>
+          {% else %}
+          <tr><td colspan="5" style="text-align:center;color:var(--gray-400);padding:32px">No incidents recorded. 🎉</td></tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+  </div>
+</div>
+{% endblock %}

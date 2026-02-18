@@ -1,0 +1,88 @@
+{% extends 'base.html' %}
+{% block title %}Exams & Results{% endblock %}
+{% block breadcrumb %}Exams & Results{% endblock %}
+{% block content %}
+<div class="page-header">
+  <div>
+    <h1 class="page-title">Exams & Results</h1>
+    <p class="page-subtitle">Create exams and enter student marks</p>
+  </div>
+  <button class="btn btn-primary" data-modal="addExamModal">+ Create Exam</button>
+</div>
+
+<div class="card">
+  <div class="table-responsive">
+    <table>
+      <thead><tr><th>Exam Name</th><th>Type</th><th>Class</th><th>Term</th><th>Date</th><th>Max Marks</th><th>Entries</th><th></th></tr></thead>
+      <tbody>
+        {% for e in exams %}
+        <tr>
+          <td style="font-weight:500">{{ e.name }}</td>
+          <td><span class="badge badge-blue">{{ e.type }}</span></td>
+          <td>{{ e.class_name or 'All' }}</td>
+          <td>{{ e.term_name or '—' }}</td>
+          <td>{{ e.date or '—' }}</td>
+          <td>{{ e.max_marks }}</td>
+          <td><span class="badge badge-green">{{ e.result_count }}</span></td>
+          <td><a href="{{ url_for('exams.view', id=e.id) }}" class="btn btn-sky btn-xs">Enter Marks →</a></td>
+        </tr>
+        {% else %}
+        <tr><td colspan="8" style="text-align:center;padding:32px;color:var(--gray-400)">No exams created yet.</td></tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+</div>
+
+<!-- Add Exam Modal -->
+<div class="modal-overlay" id="addExamModal">
+  <div class="modal">
+    <div class="modal-header">
+      <span class="modal-title">Create New Exam</span>
+      <button class="modal-close" data-close-modal="addExamModal">✕</button>
+    </div>
+    <div class="modal-body">
+      <form method="POST" action="{{ url_for('exams.add') }}" data-validate>
+        <div class="form-group">
+          <label class="form-label">Exam Name *</label>
+          <input type="text" name="name" class="form-control" placeholder="e.g. End Term 1 2025" required>
+        </div>
+        <div class="form-grid">
+          <div class="form-group">
+            <label class="form-label">Type *</label>
+            <select name="type" class="form-select" required>
+              <option>CAT</option><option>Mid-Term</option><option>End of Term</option><option>Mock</option>
+            </select>
+          </div>
+          <div class="form-group">
+            <label class="form-label">Max Marks</label>
+            <input type="number" name="max_marks" class="form-control" value="100">
+          </div>
+          <div class="form-group">
+            <label class="form-label">Class</label>
+            <select name="class_id" class="form-select">
+              <option value="">All</option>
+              {% for c in classes %}<option value="{{ c.id }}">{{ c.name }}</option>{% endfor %}
+            </select>
+          </div>
+          <div class="form-group">
+            <label class="form-label">Term</label>
+            <select name="term_id" class="form-select">
+              <option value="">—</option>
+              {% for t in terms %}<option value="{{ t.id }}">{{ t.name }} {{ t.year }}</option>{% endfor %}
+            </select>
+          </div>
+          <div class="form-group col-span-2">
+            <label class="form-label">Date</label>
+            <input type="date" name="date" class="form-control">
+          </div>
+        </div>
+        <div class="modal-footer" style="padding:0;margin-top:16px">
+          <button type="button" class="btn btn-outline" data-close-modal="addExamModal">Cancel</button>
+          <button type="submit" class="btn btn-primary">Create Exam</button>
+        </div>
+      </form>
+    </div>
+  </div>
+</div>
+{% endblock %}

@@ -1,0 +1,84 @@
+{% extends 'base.html' %}
+{% block title %}Attendance{% endblock %}
+{% block breadcrumb %}Attendance{% endblock %}
+{% block content %}
+<div class="page-header">
+  <h1 class="page-title">Attendance Management</h1>
+</div>
+{% if summary and summary['total'] %}
+<div style="display:grid;grid-template-columns:repeat(4,1fr);gap:16px;margin-bottom:24px">
+  <div class="stat-card green"><div class="stat-icon">✅</div><div class="stat-info"><div class="stat-value">{{ summary['present'] or 0 }}</div><div class="stat-label">Present</div></div></div>
+  <div class="stat-card rose"><div class="stat-icon">❌</div><div class="stat-info"><div class="stat-value">{{ summary['absent'] or 0 }}</div><div class="stat-label">Absent</div></div></div>
+  <div class="stat-card gold"><div class="stat-icon">⏰</div><div class="stat-info"><div class="stat-value">{{ summary['late'] or 0 }}</div><div class="stat-label">Late</div></div></div>
+  <div class="stat-card blue"><div class="stat-icon">👥</div><div class="stat-info"><div class="stat-value">{{ summary['total'] }}</div><div class="stat-label">Total</div></div></div>
+</div>
+{% endif %}
+<div style="display:grid;grid-template-columns:1fr 1fr;gap:20px">
+  <div class="card">
+    <div class="card-header"><span class="card-title">Daily Register</span></div>
+    <div class="card-body">
+      <form method="GET" style="display:flex;gap:8px;margin-bottom:16px">
+        <select name="class_id" class="form-select" onchange="this.form.submit()">
+          <option value="">Select Class</option>
+          {% for cls in classes %}<option value="{{ cls.id }}" {{ 'selected' if class_id==cls.id|string }}>{{ cls.name }}</option>{% endfor %}
+        </select>
+        <input type="date" name="date" value="{{ date }}" class="form-control" style="max-width:160px" onchange="this.form.submit()">
+      </form>
+      {% if students %}
+      <form method="POST" action="{{ url_for('attendance.submit') }}">
+        <input type="hidden" name="class_id" value="{{ class_id }}">
+        <input type="hidden" name="date" value="{{ date }}">
+        <div style="margin-bottom:12px;display:flex;gap:8px">
+          <button type="button" onclick="markAll('P')" class="btn btn-success btn-sm">✓ All Present</button>
+          <button type="button" onclick="markAll('A')" class="btn btn-danger btn-sm">✗ All Absent</button>
+        </div>
+        {% for s in students %}
+        <input type="hidden" name="student_ids[]" value="{{ s.id }}">
+        <div style="display:flex;align-items:center;gap:10px;padding:8px 0;border-bottom:1px solid var(--gray-100)">
+          <div class="student-avatar {{ 'female' if s.gender=='F' else '' }}" style="width:30px;height:30px;font-size:.75rem">{{ s.full_name[0] }}</div>
+          <span style="flex:1;font-size:.875rem">{{ s.full_name }}</span>
+          {% set rec = records.get(s.id) %}
+          {% for val,label,color in [('P','P','#10b981'),('A','A','#ef4444'),('L','L','#f59e0b')] %}
+          <label style="display:flex;align-items:center;gap:4px;cursor:pointer;font-size:.8rem;font-weight:600;color:{{ color }}">
+            <input type="radio" name="status_{{ s.id }}" value="{{ val }}" {{ 'checked' if (rec and rec['status']==val) or (not rec and val=='P') }}>{{ label }}
+          </label>
+          {% endfor %}
+        </div>
+        {% endfor %}
+        <button type="submit" class="btn btn-primary" style="width:100%;justify-content:center;margin-top:16px">💾 Save Attendance</button>
+      </form>
+      {% else %}
+      <div class="empty-state"><div class="empty-icon">📋</div><h3>Select a class & date</h3><p>Choose class and date above to take the register.</p></div>
+      {% endif %}
+    </div>
+  </div>
+  <div class="card">
+    <div class="card-header"><span class="card-title">Monthly Summary — {{ date[:7] }}</span></div>
+    <div class="table-responsive">
+      <table><thead><tr><th>Student</th><th>✅</th><th>❌</th><th>⏰</th><th>Rate</th></tr></thead>
+      <tbody>
+        {% for r in month_summary %}
+        <tr>
+          <td style="font-size:.82rem">{{ r['full_name'] }}</td>
+          <td style="color:var(--emerald);font-weight:600">{{ r['present'] }}</td>
+          <td style="color:var(--rose);font-weight:600">{{ r['absent'] }}</td>
+          <td style="color:var(--amber);font-weight:600">{{ r['late'] }}</td>
+          <td>
+            {% set rate = ((r['present'] or 0)/((r['total'] or 1))*100)|int %}
+            <div style="display:flex;align-items:center;gap:6px">
+              <div class="progress" style="width:60px"><div class="progress-bar {{ 'green' if rate>=85 else 'gold' if rate>=70 else 'rose' }}" style="width:{{ rate }}%"></div></div>
+              <span style="font-size:.75rem;font-weight:600">{{ rate }}%</span>
+            </div>
+          </td>
+        </tr>
+        {% else %}
+        <tr><td colspan="5" style="text-align:center;padding:32px;color:var(--gray-400)">Select a class to view summary.</td></tr>
+        {% endfor %}
+      </tbody></table>
+    </div>
+  </div>
+</div>
+{% endblock %}
+{% block scripts %}
+<script>function markAll(s){document.querySelectorAll('input[type=radio][value='+s+']').forEach(r=>r.checked=true);}</script>
+{% endblock %}

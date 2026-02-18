@@ -1,0 +1,74 @@
+{% extends 'base.html' %}
+{% block title %}CBC Management{% endblock %}
+{% block breadcrumb %}CBC Management{% endblock %}
+{% block content %}
+<div class="page-header">
+  <div><h1 class="page-title">CBC Academic Management</h1><p class="page-subtitle">Competency Based Curriculum assessment</p></div>
+</div>
+<div class="card" style="margin-bottom:20px"><div class="card-body" style="padding:14px">
+  <form method="GET" style="display:flex;gap:10px;flex-wrap:wrap">
+    <select name="class_id" class="form-select" style="max-width:180px" onchange="this.form.submit()">
+      <option value="">Select Class</option>
+      {% for c in classes %}<option value="{{ c.id }}" {{ 'selected' if class_id==c.id|string }}>{{ c.name }}</option>{% endfor %}
+    </select>
+    {% if class_id %}
+    <select name="student_id" class="form-select" style="max-width:240px">
+      <option value="">Select Student</option>
+      {% for s in students %}<option value="{{ s.id }}" {{ 'selected' if student_id==s.id|string }}>{{ s.full_name }}</option>{% endfor %}
+    </select>
+    <select name="term_id" class="form-select" style="max-width:180px">
+      <option value="">Select Term</option>
+      {% for t in terms %}<option value="{{ t.id }}" {{ 'selected' if term_id==t.id|string }}>{{ t.name }} {{ t.year }}</option>{% endfor %}
+    </select>
+    <button type="submit" class="btn btn-sky">Load</button>
+    {% endif %}
+  </form>
+</div></div>
+
+{% if student_id and term_id and learning_areas %}
+<form method="POST" action="{{ url_for('cbc.assess') }}">
+  <input type="hidden" name="class_id" value="{{ class_id }}">
+  <input type="hidden" name="student_id" value="{{ student_id }}">
+  <input type="hidden" name="term_id" value="{{ term_id }}">
+  {% for la in learning_areas %}
+  <div class="card" style="margin-bottom:16px">
+    <div class="card-header" style="background:linear-gradient(135deg,var(--navy),var(--navy-400));border-radius:var(--radius-lg) var(--radius-lg) 0 0">
+      <span class="card-title" style="color:white">{{ la.name }}</span>
+    </div>
+    <div class="card-body">
+      {% if la.strands_raw %}
+      {% for strand in la.strands_raw.split('|') %}
+      {% set sid, sname = strand.split(':',1) %}
+      <input type="hidden" name="strand_id[]" value="{{ sid }}">
+      <div style="display:grid;grid-template-columns:2fr 1fr 2fr;gap:16px;align-items:center;padding:10px 0;border-bottom:1px solid var(--gray-100)">
+        <span style="font-size:.875rem;font-weight:500">{{ sname }}</span>
+        <select name="level[]" class="form-select" style="font-weight:600">
+          {% set cur = assessments.get(sid|int) %}
+          {% for lvl,label,cls in [('EE','Exceeds Expectation','cbc-ee'),('ME','Meets Expectation','cbc-me'),('AE','Approaches Expectation','cbc-ae'),('BE','Below Expectation','cbc-be')] %}
+          <option value="{{ lvl }}" {{ 'selected' if cur and cur['level']==lvl }}>{{ lvl }} — {{ label }}</option>
+          {% endfor %}
+        </select>
+        <input type="text" name="remarks[]" class="form-control" placeholder="Teacher remarks..." value="{{ assessments.get(sid|int, {}).get('remarks','') if assessments.get(sid|int) else '' }}" style="font-size:.82rem">
+      </div>
+      {% endfor %}
+      {% endif %}
+    </div>
+  </div>
+  {% endfor %}
+  <div style="display:flex;justify-content:flex-end;margin-top:16px">
+    <button type="submit" class="btn btn-primary" style="padding:12px 32px">💾 Save CBC Assessment</button>
+  </div>
+</form>
+<div style="margin-top:16px;padding:14px;background:var(--gray-50);border-radius:var(--radius);border:1px solid var(--gray-200)">
+  <div style="font-size:.78rem;font-weight:600;color:var(--gray-500);text-transform:uppercase;margin-bottom:8px">CBC Performance Levels</div>
+  <div style="display:flex;gap:12px;flex-wrap:wrap">
+    <span class="cbc-ee">EE — Exceeds Expectation</span>
+    <span class="cbc-me">ME — Meets Expectation</span>
+    <span class="cbc-ae">AE — Approaches Expectation</span>
+    <span class="cbc-be">BE — Below Expectation</span>
+  </div>
+</div>
+{% else %}
+<div class="empty-state"><div class="empty-icon">🌱</div><h3>Select class, student and term</h3><p>Use the filters above to load CBC assessment form.</p></div>
+{% endif %}
+{% endblock %}

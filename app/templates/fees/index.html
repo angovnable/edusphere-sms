@@ -1,0 +1,172 @@
+{% extends 'base.html' %}
+{% block title %}Fees & Finance{% endblock %}
+{% block breadcrumb %}Fees & Finance{% endblock %}
+{% block content %}
+<div class="page-header">
+  <div>
+    <h1 class="page-title">Fees & Finance</h1>
+    <p class="page-subtitle">Fee collection, invoices, and expense management</p>
+  </div>
+  <div style="display:flex;gap:8px">
+    <a href="{{ url_for('fees.structures') }}" class="btn btn-outline">Fee Structures</a>
+    <a href="{{ url_for('fees.add_payment') }}" class="btn btn-primary">+ Record Payment</a>
+  </div>
+</div>
+
+<!-- KPI Row -->
+<div style="display:grid;grid-template-columns:repeat(4,1fr);gap:16px;margin-bottom:24px">
+  <div class="stat-card gold">
+    <div class="stat-icon">💰</div>
+    <div class="stat-info">
+      <div class="stat-value">{{ "KES {:,.0f}".format(summary.total_collected or 0) }}</div>
+      <div class="stat-label">Total Collected</div>
+    </div>
+  </div>
+  <div class="stat-card blue">
+    <div class="stat-icon">📄</div>
+    <div class="stat-info">
+      <div class="stat-value">{{ "KES {:,.0f}".format(summary.total_billed or 0) }}</div>
+      <div class="stat-label">Total Billed</div>
+    </div>
+  </div>
+  <div class="stat-card rose">
+    <div class="stat-icon">⚠️</div>
+    <div class="stat-info">
+      <div class="stat-value">{{ "KES {:,.0f}".format(summary.outstanding or 0) }}</div>
+      <div class="stat-label">Outstanding</div>
+    </div>
+  </div>
+  <div class="stat-card navy">
+    <div class="stat-icon">📊</div>
+    <div class="stat-info">
+      {% set rate = (summary.total_collected / summary.total_billed * 100) if summary.total_billed else 0 %}
+      <div class="stat-value">{{ "%.0f"|format(rate) }}%</div>
+      <div class="stat-label">Collection Rate</div>
+    </div>
+  </div>
+</div>
+
+<div style="display:grid;grid-template-columns:2fr 1fr;gap:20px">
+  <!-- Arrears Table -->
+  <div style="display:flex;flex-direction:column;gap:20px">
+    <div class="card">
+      <div class="card-header">
+        <span class="card-title">Fee Arrears — Outstanding Balances</span>
+        <span class="badge badge-rose">{{ summary.unpaid or 0 }} Unpaid · {{ summary.partial or 0 }} Partial</span>
+      </div>
+      <div class="table-responsive">
+        <table>
+          <thead>
+            <tr><th>Student</th><th>Class</th><th>Total</th><th>Paid</th><th>Balance</th><th>Status</th><th></th></tr>
+          </thead>
+          <tbody>
+            {% for a in arrears %}
+            <tr>
+              <td>
+                <div style="font-size:.875rem;font-weight:500">{{ a.full_name }}</div>
+                <div style="font-size:.75rem;color:var(--gray-500)">{{ a.admission_no }}</div>
+              </td>
+              <td>{{ a.class_name or '—' }}</td>
+              <td>KES {{ "{:,.0f}".format(a.total_amount) }}</td>
+              <td>KES {{ "{:,.0f}".format(a.paid_amount) }}</td>
+              <td style="font-weight:700;color:var(--rose)">KES {{ "{:,.0f}".format(a.balance) }}</td>
+              <td><span class="badge {{ 'badge-gold' if a.status=='partial' else 'badge-rose' }}">{{ a.status.title() }}</span></td>
+              <td>
+                <a href="{{ url_for('fees.add_payment') }}?student_id={{ a.student_id }}" class="btn btn-gold btn-xs">Pay</a>
+              </td>
+            </tr>
+            {% else %}
+            <tr><td colspan="7" style="text-align:center;padding:32px;color:var(--emerald);font-weight:500">🎉 All invoices are fully paid!</td></tr>
+            {% endfor %}
+          </tbody>
+        </table>
+      </div>
+    </div>
+
+    <!-- Recent Payments -->
+    <div class="card">
+      <div class="card-header"><span class="card-title">Recent Payments</span></div>
+      <div class="table-responsive">
+        <table>
+          <thead><tr><th>Student</th><th>Amount</th><th>Method</th><th>Reference</th><th>Date</th></tr></thead>
+          <tbody>
+            {% for p in payments %}
+            <tr>
+              <td>
+                <div style="font-size:.875rem;font-weight:500">{{ p.full_name }}</div>
+                <div style="font-size:.75rem;color:var(--gray-500)">{{ p.admission_no }}</div>
+              </td>
+              <td style="font-weight:600;color:var(--emerald)">KES {{ "{:,.0f}".format(p.amount) }}</td>
+              <td>
+                <span class="badge {{ 'badge-green' if p.method=='mpesa' else 'badge-blue' if p.method=='bank' else 'badge-gray' }}">
+                  {{ p.method.title() }}
+                </span>
+              </td>
+              <td style="font-size:.8rem;color:var(--gray-500)">{{ p.mpesa_code or p.reference or '—' }}</td>
+              <td style="font-size:.8rem;color:var(--gray-500)">{{ p.created_at[:16] }}</td>
+            </tr>
+            {% endfor %}
+          </tbody>
+        </table>
+      </div>
+    </div>
+  </div>
+
+  <!-- Right column -->
+  <div style="display:flex;flex-direction:column;gap:20px">
+    <!-- Add Expense -->
+    <div class="card">
+      <div class="card-header"><span class="card-title">Record Expense</span></div>
+      <div class="card-body">
+        <form method="POST" action="{{ url_for('fees.add_expense') }}" data-validate>
+          <div class="form-group">
+            <label class="form-label">Title *</label>
+            <input type="text" name="title" class="form-control" placeholder="e.g. Electricity Bill" required>
+          </div>
+          <div class="form-group">
+            <label class="form-label">Category</label>
+            <select name="category" class="form-select">
+              <option>Utilities</option><option>Supplies</option><option>Maintenance</option>
+              <option>Salaries</option><option>Events</option><option>Other</option>
+            </select>
+          </div>
+          <div class="form-grid">
+            <div class="form-group">
+              <label class="form-label">Amount (KES) *</label>
+              <input type="number" name="amount" class="form-control" placeholder="0" required>
+            </div>
+            <div class="form-group">
+              <label class="form-label">Date *</label>
+              <input type="date" name="date" class="form-control" required>
+            </div>
+          </div>
+          <div class="form-group">
+            <label class="form-label">Description</label>
+            <textarea name="description" class="form-control" rows="2"></textarea>
+          </div>
+          <button type="submit" class="btn btn-danger" style="width:100%">Record Expense</button>
+        </form>
+      </div>
+    </div>
+
+    <!-- Expense Summary -->
+    <div class="card">
+      <div class="card-header"><span class="card-title">Expenses</span></div>
+      <div class="card-body" style="padding:0">
+        {% for e in expenses %}
+        <div style="display:flex;justify-content:space-between;align-items:center;padding:10px 20px;border-bottom:1px solid var(--gray-100)">
+          <div>
+            <div style="font-size:.875rem;font-weight:500">{{ e.title }}</div>
+            <div style="font-size:.75rem;color:var(--gray-500)">{{ e.category }} · {{ e.date }}</div>
+          </div>
+          <span style="font-weight:600;color:var(--rose)">KES {{ "{:,.0f}".format(e.amount) }}</span>
+        </div>
+        {% endfor %}
+        <div style="padding:14px 20px;font-size:.85rem;font-weight:600;color:var(--gray-700);background:var(--gray-50)">
+          Total: KES {{ "{:,.0f}".format(total_expenses) }}
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+{% endblock %}

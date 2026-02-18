@@ -1,0 +1,66 @@
+{% extends 'base.html' %}
+{% block title %}Report Card{% endblock %}
+{% block breadcrumb %}Reports / Report Card{% endblock %}
+{% block content %}
+<div class="page-header">
+  <h1 class="page-title">Report Card</h1>
+  <div style="display:flex;gap:8px">
+    <a href="{{ url_for('reports.index') }}" class="btn btn-outline">← Back</a>
+    {% if student %}<button onclick="printSection('printable-card')" class="btn btn-primary">🖨️ Print</button>{% endif %}
+  </div>
+</div>
+{% if not student %}
+<div class="empty-state"><div class="empty-icon">📄</div><h3>Select student and exam</h3><p>Use the Reports page to generate a report card.</p></div>
+{% else %}
+<div id="printable-card" class="report-card">
+  <div class="report-header">
+    <div style="font-size:2.5rem;margin-bottom:12px">🎓</div>
+    <h2>EduSphere School</h2>
+    <p class="report-school">P.O. Box 123, Nairobi · Tel: 0700 000 000</p>
+    <div style="margin-top:16px;padding:8px 20px;background:rgba(255,255,255,.15);border-radius:20px;display:inline-block;font-size:.875rem">
+      {{ exam.name if exam else 'Academic Report' }}
+    </div>
+  </div>
+  <div class="report-student-info">
+    {% for label,val in [('Student Name',student.full_name),('Admission No.',student.admission_no),('Class',student.class_name+' '+student.stream_name),('Year','2025')] %}
+    <div class="report-info-item"><label>{{ label }}</label><span>{{ val }}</span></div>
+    {% endfor %}
+  </div>
+  <div style="padding:24px 32px">
+    <table style="width:100%">
+      <thead><tr>
+        <th style="text-align:left;padding:10px;background:var(--gray-50);border-bottom:2px solid var(--gray-200)">Subject</th>
+        <th style="text-align:center;padding:10px;background:var(--gray-50);border-bottom:2px solid var(--gray-200)">Marks</th>
+        <th style="text-align:center;padding:10px;background:var(--gray-50);border-bottom:2px solid var(--gray-200)">Grade</th>
+        <th style="text-align:left;padding:10px;background:var(--gray-50);border-bottom:2px solid var(--gray-200)">Performance</th>
+      </tr></thead>
+      <tbody>
+        {% for r in results %}
+        <tr>
+          <td style="padding:10px;border-bottom:1px solid var(--gray-100)">{{ r.subject }}</td>
+          <td style="text-align:center;padding:10px;border-bottom:1px solid var(--gray-100);font-weight:600">{{ r.marks }}/{{ exam.max_marks if exam else 100 }}</td>
+          <td style="text-align:center;padding:10px;border-bottom:1px solid var(--gray-100)">
+            <span class="badge {{ 'badge-green' if r.grade=='A' else 'badge-blue' if r.grade=='B' else 'badge-gold' if r.grade=='C' else 'badge-rose' }}">{{ r.grade }}</span>
+          </td>
+          <td style="padding:10px;border-bottom:1px solid var(--gray-100)">
+            <div class="progress"><div class="progress-bar {{ 'green' if r.marks>=65 else 'gold' if r.marks>=40 else 'rose' }}" style="width:{{ r.marks }}%"></div></div>
+          </td>
+        </tr>
+        {% endfor %}
+        <tr style="background:var(--gray-50)">
+          <td style="padding:10px;font-weight:700">TOTAL / AVERAGE</td>
+          <td style="text-align:center;padding:10px;font-weight:700">{{ "%.1f"|format(total) }}</td>
+          <td style="text-align:center;padding:10px;font-weight:700">{{ "%.1f"|format(avg) }}%</td>
+          <td></td>
+        </tr>
+      </tbody>
+    </table>
+  </div>
+  <div style="padding:20px 32px;border-top:1px solid var(--gray-100);display:flex;justify-content:space-between;background:var(--gray-50)">
+    <div><div style="font-size:.78rem;color:var(--gray-500);margin-bottom:4px">Class Teacher</div><div style="font-weight:600">_________________________</div></div>
+    <div><div style="font-size:.78rem;color:var(--gray-500);margin-bottom:4px">Head Teacher</div><div style="font-weight:600">_________________________</div></div>
+    <div><div style="font-size:.78rem;color:var(--gray-500);margin-bottom:4px">Date</div><div style="font-weight:600">_________________________</div></div>
+  </div>
+</div>
+{% endif %}
+{% endblock %}

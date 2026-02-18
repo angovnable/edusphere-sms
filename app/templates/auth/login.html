@@ -1,0 +1,95 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Sign In — EduSphere SMS</title>
+  <link href="https://fonts.googleapis.com/css2?family=DM+Serif+Display:ital@0;1&family=DM+Sans:ital,opsz,wght@0,9..40,300;0,9..40,400;0,9..40,500;0,9..40,600;0,9..40,700&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="{{ url_for('static', filename='css/main.css') }}">
+</head>
+<body>
+<div class="login-page">
+  <!-- Brand panel -->
+  <div class="login-brand">
+    <div class="logo-mark">🎓</div>
+    <h1>EduSphere<br>School Management</h1>
+    <p>A comprehensive platform for modern school administration, CBC compliance, and community engagement.</p>
+    <div class="login-features">
+      <div class="login-feature">
+        <div class="feat-icon">👨‍🎓</div>
+        <span>Complete student lifecycle management with CBC support</span>
+      </div>
+      <div class="login-feature">
+        <div class="feat-icon">💰</div>
+        <span>Integrated M-Pesa fee collection and finance tracking</span>
+      </div>
+      <div class="login-feature">
+        <div class="feat-icon">📊</div>
+        <span>Real-time analytics, report cards, and performance insights</span>
+      </div>
+      <div class="login-feature">
+        <div class="feat-icon">📢</div>
+        <span>Bulk SMS, parent portal, and automated notifications</span>
+      </div>
+    </div>
+  </div>
+
+  <!-- Form panel -->
+  <div class="login-form-panel">
+    <div class="login-card">
+      <h2>Welcome back</h2>
+      <p class="subtitle">Sign in to access the school management system</p>
+
+      {% with messages = get_flashed_messages(with_categories=true) %}
+      {% if messages %}
+        {% for cat, msg in messages %}
+        <div class="alert alert-{{ 'success' if cat=='success' else 'danger' if cat=='danger' else 'info' }}" style="margin-bottom:16px">
+          {{ msg }}
+        </div>
+        {% endfor %}
+      {% endif %}
+      {% endwith %}
+
+      <form method="POST" action="{{ url_for('auth.login') }}" data-validate>
+        <div class="form-group">
+          <label class="form-label">Username</label>
+          <input type="text" name="username" class="form-control" placeholder="Enter your username" required autofocus>
+        </div>
+        <div class="form-group">
+          <label class="form-label">Password</label>
+          <input type="password" name="password" class="form-control" placeholder="Enter your password" required>
+        </div>
+        <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:24px">
+          <label style="display:flex;align-items:center;gap:8px;cursor:pointer;font-size:.875rem;color:var(--gray-600)">
+            <input type="checkbox" name="remember" style="width:15px;height:15px;"> Remember me
+          </label>
+          <a href="#" style="font-size:.875rem;color:var(--sky)">Forgot password?</a>
+        </div>
+        <button type="submit" class="btn btn-primary" style="width:100%;justify-content:center;padding:11px;">
+          Sign In →
+        </button>
+      </form>
+
+      <div style="margin-top:28px;padding-top:20px;border-top:1px solid var(--gray-200)">
+        <p style="font-size:.78rem;color:var(--gray-500);margin-bottom:10px;font-weight:600;text-transform:uppercase;letter-spacing:.06em">Demo Accounts</p>
+        <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px">
+          {% for user, pwd, label, color in [
+            ('admin','admin123','Master Admin','navy'),
+            ('teacher','admin123','Teacher','blue'),
+            ('bursar','admin123','Bursar','gold'),
+            ('parent','admin123','Parent','green')
+          ] %}
+          <button onclick="document.querySelector('[name=username]').value='{{user}}';document.querySelector('[name=password]').value='{{pwd}}'"
+            style="padding:8px;border:1.5px solid var(--gray-200);border-radius:8px;background:white;cursor:pointer;font-size:.75rem;color:var(--gray-700);transition:.2s;font-family:inherit"
+            onmouseover="this.style.borderColor='var(--sky)'" onmouseout="this.style.borderColor='var(--gray-200)'">
+            {{ label }}
+          </button>
+          {% endfor %}
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+<script src="{{ url_for('static', filename='js/main.js') }}"></script>
+</body>
+</html>

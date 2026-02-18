@@ -1,0 +1,118 @@
+{% extends 'base.html' %}
+{% block title %}Record Payment{% endblock %}
+{% block breadcrumb %}Fees / Record Payment{% endblock %}
+{% block content %}
+<div class="page-header">
+  <h1 class="page-title">Record Payment</h1>
+  <a href="{{ url_for('fees.index') }}" class="btn btn-outline">← Back</a>
+</div>
+<div style="display:grid;grid-template-columns:1fr 1fr;gap:20px;max-width:900px">
+  <!-- Student selector -->
+  <div class="card">
+    <div class="card-header"><span class="card-title">Select Student</span></div>
+    <div class="card-body">
+      <form method="GET" style="display:flex;gap:8px">
+        <select name="student_id" class="form-select" onchange="this.form.submit()">
+          <option value="">-- Select Student --</option>
+          {% for s in students %}
+          <option value="{{ s.id }}" {{ 'selected' if student_id==s.id|string }}>{{ s.full_name }} ({{ s.admission_no }}) — {{ s.class_name }}</option>
+          {% endfor %}
+        </select>
+      </form>
+      {% if invoice %}
+      <div style="margin-top:20px;padding:16px;background:var(--gray-50);border-radius:var(--radius);border:1px solid var(--gray-200)">
+        <div style="font-size:.78rem;font-weight:600;color:var(--gray-500);text-transform:uppercase;margin-bottom:12px">Invoice Summary</div>
+        <div style="display:flex;justify-content:space-between;margin-bottom:8px">
+          <span style="color:var(--gray-600)">Total Billed:</span>
+          <span style="font-weight:600">KES {{ "{:,.0f}".format(invoice.total_amount) }}</span>
+        </div>
+        <div style="display:flex;justify-content:space-between;margin-bottom:8px">
+          <span style="color:var(--gray-600)">Paid So Far:</span>
+          <span style="font-weight:600;color:var(--emerald)">KES {{ "{:,.0f}".format(invoice.paid_amount) }}</span>
+        </div>
+        <div style="display:flex;justify-content:space-between;border-top:1px solid var(--gray-200);padding-top:8px">
+          <span style="font-weight:600">Balance Due:</span>
+          <span style="font-weight:700;color:var(--rose);font-size:1.1rem">KES {{ "{:,.0f}".format(invoice.total_amount - invoice.paid_amount) }}</span>
+        </div>
+        <div style="margin-top:12px">
+          <div class="progress">
+            <div class="progress-bar green" style="width:{{ (invoice.paid_amount/invoice.total_amount*100)|int if invoice.total_amount else 0 }}%"></div>
+          </div>
+          <div style="font-size:.75rem;color:var(--gray-500);margin-top:4px">
+            {{ "%.0f"|format(invoice.paid_amount/invoice.total_amount*100) if invoice.total_amount else 0 }}% paid
+          </div>
+        </div>
+      </div>
+      {% endif %}
+    </div>
+  </div>
+
+  <!-- Payment form -->
+  {% if invoice %}
+  <div class="card">
+    <div class="card-header"><span class="card-title">Payment Details</span></div>
+    <div class="card-body">
+      <form method="POST" action="{{ url_for('fees.add_payment') }}" data-validate>
+        <input type="hidden" name="invoice_id" value="{{ invoice.id }}">
+        <input type="hidden" name="student_id" value="{{ student_id }}">
+        <div class="form-group">
+          <label class="form-label">Amount (KES) *</label>
+          <input type="number" name="amount" class="form-control" 
+                 placeholder="{{ invoice.total_amount - invoice.paid_amount }}"
+                 max="{{ invoice.total_amount - invoice.paid_amount }}" step="1" required>
+        </div>
+        <div class="form-group">
+          <label class="form-label">Payment Method *</label>
+          <select name="method" class="form-select" id="method-sel" required>
+            <option value="cash">💵 Cash</option>
+            <option value="mpesa">📱 M-Pesa</option>
+            <option value="bank">🏦 Bank Transfer</option>
+            <option value="cheque">📋 Cheque</option>
+          </select>
+        </div>
+        <div class="form-group" id="mpesa-section" style="display:none">
+          <label class="form-label">M-Pesa Transaction Code</label>
+          <input type="text" name="mpesa_code" class="form-control" placeholder="e.g. QHX8K1LMNO">
+        </div>
+        <div class="form-group" id="ref-section">
+          <label class="form-label">Reference / Receipt No.</label>
+          <input type="text" name="reference" class="form-control" placeholder="Optional reference">
+        </div>
+        <button type="submit" class="btn btn-success" style="width:100%;justify-content:center">
+          ✓ Record Payment
+        </button>
+      </form>
+
+      <!-- M-Pesa STK Push -->
+      <div style="margin-top:16px;padding-top:16px;border-top:1px solid var(--gray-200)">
+        <div style="font-size:.78rem;font-weight:600;color:var(--gray-500);text-transform:uppercase;margin-bottom:10px">Or Initiate M-Pesa STK Push</div>
+        <form method="POST" action="{{ url_for('fees.mpesa_stkpush') }}" style="display:flex;gap:8px">
+          <input type="hidden" name="invoice_id" value="{{ invoice.id }}">
+          <input type="hidden" name="student_id" value="{{ student_id }}">
+          <input type="hidden" name="amount" value="{{ invoice.total_amount - invoice.paid_amount }}">
+          <input type="tel" name="phone" class="form-control" placeholder="07XXXXXXXX" style="flex:1">
+          <button type="submit" class="btn btn-sky">Send STK</button>
+        </form>
+      </div>
+    </div>
+  </div>
+  {% else %}
+  <div class="card">
+    <div class="card-body">
+      <div class="empty-state">
+        <div class="empty-icon">💰</div>
+        <h3>Select a student</h3>
+        <p>Choose a student from the left panel to see their invoice and record a payment.</p>
+      </div>
+    </div>
+  </div>
+  {% endif %}
+</div>
+{% endblock %}
+{% block scripts %}
+<script>
+document.getElementById('method-sel')?.addEventListener('change', function() {
+  document.getElementById('mpesa-section').style.display = this.value === 'mpesa' ? '' : 'none';
+});
+</script>
+{% endblock %}

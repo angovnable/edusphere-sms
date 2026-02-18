@@ -1,0 +1,87 @@
+{% extends 'base.html' %}
+{% block title %}Enroll Student{% endblock %}
+{% block breadcrumb %}Students / Enroll{% endblock %}
+{% block content %}
+<div class="page-header">
+  <div>
+    <h1 class="page-title">Enroll New Student</h1>
+    <p class="page-subtitle">Fill in the student's details below</p>
+  </div>
+  <a href="{{ url_for('students.index') }}" class="btn btn-outline">← Back</a>
+</div>
+
+<div class="card" style="max-width:760px">
+  <div class="card-header"><span class="card-title">Student Information</span></div>
+  <div class="card-body">
+    <form method="POST" action="{{ url_for('students.add') }}" data-validate>
+      <div class="form-grid">
+        <div class="form-group col-span-2">
+          <label class="form-label">Full Name *</label>
+          <input type="text" name="full_name" class="form-control" placeholder="e.g. Alice Wanjiku Kamau" required>
+        </div>
+        <div class="form-group">
+          <label class="form-label">Gender *</label>
+          <select name="gender" class="form-select" required>
+            <option value="">Select gender</option>
+            <option value="M">Male</option>
+            <option value="F">Female</option>
+          </select>
+        </div>
+        <div class="form-group">
+          <label class="form-label">Date of Birth</label>
+          <input type="date" name="dob" class="form-control">
+        </div>
+        <div class="form-group">
+          <label class="form-label">Class</label>
+          <select name="class_id" id="class_sel" class="form-select">
+            <option value="">Select class</option>
+            {% for cls in classes %}
+            <option value="{{ cls.id }}">{{ cls.name }}</option>
+            {% endfor %}
+          </select>
+        </div>
+        <div class="form-group">
+          <label class="form-label">Stream</label>
+          <select name="stream_id" id="stream_sel" class="form-select">
+            <option value="">Select stream</option>
+            {% for s in streams %}
+            <option value="{{ s.id }}">{{ s.name }}</option>
+            {% endfor %}
+          </select>
+        </div>
+        <div class="form-group">
+          <label class="form-label">NEMIS Number</label>
+          <input type="text" name="nemis_no" class="form-control" placeholder="NEMIS ID">
+        </div>
+        <div class="form-group">
+          <label class="form-label">Home Address</label>
+          <input type="text" name="address" class="form-control" placeholder="Address">
+        </div>
+        <div class="form-group col-span-2">
+          <label class="form-label">Medical Notes / Allergies</label>
+          <textarea name="medical_notes" class="form-control" rows="2" placeholder="Any medical conditions or allergies..."></textarea>
+        </div>
+      </div>
+      <div style="display:flex;gap:10px;justify-content:flex-end;margin-top:8px">
+        <a href="{{ url_for('students.index') }}" class="btn btn-outline">Cancel</a>
+        <button type="submit" class="btn btn-primary">Enroll Student →</button>
+      </div>
+    </form>
+  </div>
+</div>
+{% endblock %}
+{% block scripts %}
+<script>
+document.getElementById('class_sel').addEventListener('change', function() {
+  const classId = this.value;
+  if (!classId) return;
+  fetch(`/students/api/streams/${classId}`)
+    .then(r => r.json())
+    .then(streams => {
+      const sel = document.getElementById('stream_sel');
+      sel.innerHTML = '<option value="">Select stream</option>';
+      streams.forEach(s => sel.innerHTML += `<option value="${s.id}">${s.name}</option>`);
+    });
+});
+</script>
+{% endblock %}

@@ -1,0 +1,19 @@
+# Database (don't commit your data)
+sms.db
+*.db
+
+# Python cache
+__pycache__/
+*.pyc
+*.pyo
+
+# Environment secrets (NEVER commit this)
+.env
+
+# Virtual environment
+venv/
+env/
+
+# OS files
+.DS_Store
+Thumbs.db

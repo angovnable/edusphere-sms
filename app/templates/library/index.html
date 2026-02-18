@@ -1,0 +1,102 @@
+{% extends 'base.html' %}
+{% block title %}Library{% endblock %}
+{% block breadcrumb %}Library{% endblock %}
+{% block content %}
+<div class="page-header"><h1 class="page-title">Library Management</h1>
+  <button class="btn btn-primary" data-modal="addBookModal">+ Add Book</button>
+</div>
+{% if overdue %}
+<div class="alert alert-warning">⚠ {{ overdue|length }} overdue book(s) need attention</div>
+{% endif %}
+<div class="tabs">
+  <button class="tab-btn active" data-tab="tab-catalog">Book Catalog</button>
+  <button class="tab-btn" data-tab="tab-borrowings">Current Borrowings</button>
+  <button class="tab-btn" data-tab="tab-borrow">Issue Book</button>
+</div>
+<div id="tab-catalog" class="tab-panel active">
+  <div class="card"><div class="table-responsive"><table>
+    <thead><tr><th>Title</th><th>Author</th><th>Category</th><th>ISBN</th><th>Copies</th><th>Available</th></tr></thead>
+    <tbody>
+      {% for b in books %}
+      <tr>
+        <td style="font-weight:500">{{ b.title }}</td>
+        <td>{{ b.author or '—' }}</td>
+        <td><span class="badge badge-blue">{{ b.category or '—' }}</span></td>
+        <td style="font-size:.8rem;color:var(--gray-500)">{{ b.isbn or '—' }}</td>
+        <td>{{ b.copies }}</td>
+        <td><span class="badge {{ 'badge-green' if b.available>0 else 'badge-rose' }}">{{ b.available }}</span></td>
+      </tr>
+      {% endfor %}
+    </tbody>
+  </table></div></div>
+</div>
+<div id="tab-borrowings" class="tab-panel">
+  <div class="card"><div class="table-responsive"><table>
+    <thead><tr><th>Book</th><th>Student</th><th>Borrowed</th><th>Due</th><th>Status</th><th></th></tr></thead>
+    <tbody>
+      {% for b in borrowings %}
+      <tr>
+        <td style="font-weight:500">{{ b.title }}</td>
+        <td style="font-size:.82rem">{{ b.full_name }} ({{ b.admission_no }})</td>
+        <td>{{ b.borrow_date }}</td>
+        <td style="color:{{ 'var(--rose)' if b.due_date < today else 'inherit' }};font-weight:{{ '600' if b.due_date < today else '400' }}">{{ b.due_date }}</td>
+        <td><span class="badge {{ 'badge-rose' if b.due_date < today else 'badge-gold' }}">{{ 'Overdue' if b.due_date < today else 'Active' }}</span></td>
+        <td>
+          <form method="POST" action="{{ url_for('library.return_book', id=b.id) }}" style="display:inline">
+            <button type="submit" class="btn btn-success btn-xs" data-confirm="Mark as returned?">Return</button>
+          </form>
+        </td>
+      </tr>
+      {% else %}
+      <tr><td colspan="6" style="text-align:center;padding:32px;color:var(--gray-400)">No active borrowings.</td></tr>
+      {% endfor %}
+    </tbody>
+  </table></div></div>
+</div>
+<div id="tab-borrow" class="tab-panel">
+  <div class="card" style="max-width:500px"><div class="card-body">
+    <form method="POST" action="{{ url_for('library.borrow') }}" data-validate>
+      <div class="form-group"><label class="form-label">Student *</label>
+        <select name="student_id" class="form-select" required><option value="">Select student</option>
+          {% for s in students %}<option value="{{ s.id }}">{{ s.full_name }} ({{ s.admission_no }})</option>{% endfor %}
+        </select>
+      </div>
+      <div class="form-group"><label class="form-label">Book *</label>
+        <select name="book_id" class="form-select" required><option value="">Select book</option>
+          {% for b in books if b.available>0 %}<option value="{{ b.id }}">{{ b.title }} ({{ b.available }} available)</option>{% endfor %}
+        </select>
+      </div>
+      <div style="background:rgba(61,127,212,.08);border-radius:8px;padding:12px;margin-bottom:16px;font-size:.85rem;color:var(--navy)">
+        📅 Due date: 14 days from today. Fine: KES 5/day overdue.
+      </div>
+      <button type="submit" class="btn btn-sky" style="width:100%;justify-content:center">Issue Book</button>
+    </form>
+  </div></div>
+</div>
+<!-- Add Book Modal -->
+<div class="modal-overlay" id="addBookModal">
+  <div class="modal"><div class="modal-header"><span class="modal-title">Add Book to Catalog</span><button class="modal-close" data-close-modal="addBookModal">✕</button></div>
+  <div class="modal-body">
+    <form method="POST" action="{{ url_for('library.add_book') }}" data-validate>
+      <div class="form-group"><label class="form-label">Title *</label><input type="text" name="title" class="form-control" required></div>
+      <div class="form-grid">
+        <div class="form-group"><label class="form-label">Author</label><input type="text" name="author" class="form-control"></div>
+        <div class="form-group"><label class="form-label">ISBN</label><input type="text" name="isbn" class="form-control"></div>
+        <div class="form-group"><label class="form-label">Category</label>
+          <select name="category" class="form-select"><option>Textbook</option><option>Fiction</option><option>Reference</option><option>Science</option><option>Other</option></select>
+        </div>
+        <div class="form-group"><label class="form-label">Copies</label><input type="number" name="copies" class="form-control" value="1" min="1"></div>
+      </div>
+      <div class="modal-footer" style="padding:0;margin-top:16px">
+        <button type="button" class="btn btn-outline" data-close-modal="addBookModal">Cancel</button>
+        <button type="submit" class="btn btn-primary">Add Book</button>
+      </div>
+    </form>
+  </div></div>
+</div>
+{% endblock %}
+{% block scripts %}
+<script>
+const today = '{{ today }}';
+</script>
+{% endblock %}

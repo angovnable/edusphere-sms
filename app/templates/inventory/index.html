@@ -1,0 +1,68 @@
+{% extends 'base.html' %}
+{% block title %}Inventory{% endblock %}
+{% block breadcrumb %}Inventory{% endblock %}
+{% block content %}
+<div class="page-header"><div><h1 class="page-title">Inventory & Asset Management</h1></div>
+  <button class="btn btn-primary" data-modal="addItemModal">+ Add Item</button>
+</div>
+<!-- Category summary -->
+<div style="display:flex;gap:12px;flex-wrap:wrap;margin-bottom:24px">
+  {% for s in summary %}
+  <div class="card" style="padding:14px 20px;min-width:180px">
+    <div style="font-weight:600;font-size:.85rem;color:var(--gray-700)">{{ s.category or 'Uncategorized' }}</div>
+    <div style="font-size:1.4rem;font-weight:700;color:var(--navy)">{{ s.total_qty }}</div>
+    <div style="font-size:.75rem;color:var(--gray-500)">{{ s.count }} items · KES {{ "{:,.0f}".format(s.total_value) }}</div>
+  </div>
+  {% endfor %}
+</div>
+<div class="card"><div class="table-responsive"><table>
+  <thead><tr><th>Item Name</th><th>Category</th><th>Quantity</th><th>Condition</th><th>Location</th><th>Value</th><th></th></tr></thead>
+  <tbody>
+    {% for item in items %}
+    <tr>
+      <td style="font-weight:500">{{ item.name }}</td>
+      <td><span class="badge badge-blue">{{ item.category or '—' }}</span></td>
+      <td style="font-weight:600">{{ item.quantity }}</td>
+      <td><span class="badge {{ 'badge-green' if item.condition=='Good' else 'badge-gold' if item.condition=='Fair' else 'badge-rose' }}">{{ item.condition }}</span></td>
+      <td>{{ item.location or '—' }}</td>
+      <td>{{ "KES {:,.0f}".format(item.value) if item.value else '—' }}</td>
+      <td>
+        <form method="POST" action="{{ url_for('inventory.update', id=item.id) }}" style="display:flex;gap:4px">
+          <input type="number" name="quantity" value="{{ item.quantity }}" class="form-control" style="width:70px;padding:4px 8px">
+          <select name="condition" class="form-select" style="width:100px;padding:4px 8px">
+            {% for c in ['Good','Fair','Damaged','Lost'] %}<option {{ 'selected' if item.condition==c }}>{{ c }}</option>{% endfor %}
+          </select>
+          <button type="submit" class="btn btn-sky btn-xs">✓</button>
+        </form>
+      </td>
+    </tr>
+    {% endfor %}
+  </tbody>
+</table></div></div>
+<!-- Add Item Modal -->
+<div class="modal-overlay" id="addItemModal">
+  <div class="modal"><div class="modal-header"><span class="modal-title">Add Inventory Item</span><button class="modal-close" data-close-modal="addItemModal">✕</button></div>
+  <div class="modal-body">
+    <form method="POST" action="{{ url_for('inventory.add') }}" data-validate>
+      <div class="form-grid">
+        <div class="form-group col-span-2"><label class="form-label">Item Name *</label><input type="text" name="name" class="form-control" required></div>
+        <div class="form-group"><label class="form-label">Category</label>
+          <select name="category" class="form-select"><option>Books</option><option>Furniture</option><option>Electronics</option><option>Sports</option><option>Stationery</option><option>Other</option></select>
+        </div>
+        <div class="form-group"><label class="form-label">Quantity</label><input type="number" name="quantity" class="form-control" value="1"></div>
+        <div class="form-group"><label class="form-label">Condition</label>
+          <select name="condition" class="form-select"><option>Good</option><option>Fair</option><option>Damaged</option></select>
+        </div>
+        <div class="form-group"><label class="form-label">Value (KES)</label><input type="number" name="value" class="form-control" step="0.01"></div>
+        <div class="form-group"><label class="form-label">Location</label><input type="text" name="location" class="form-control"></div>
+        <div class="form-group"><label class="form-label">Purchase Date</label><input type="date" name="purchase_date" class="form-control"></div>
+        <div class="form-group col-span-2"><label class="form-label">Notes</label><textarea name="notes" class="form-control" rows="2"></textarea></div>
+      </div>
+      <div class="modal-footer" style="padding:0;margin-top:16px">
+        <button type="button" class="btn btn-outline" data-close-modal="addItemModal">Cancel</button>
+        <button type="submit" class="btn btn-primary">Add Item</button>
+      </div>
+    </form>
+  </div></div>
+</div>
+{% endblock %}

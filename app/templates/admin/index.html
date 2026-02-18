@@ -1,0 +1,117 @@
+{% extends 'base.html' %}
+{% block title %}System Admin{% endblock %}
+{% block breadcrumb %}System Admin{% endblock %}
+{% block content %}
+<div class="page-header"><h1 class="page-title">System Administration</h1></div>
+<div class="tabs">
+  <button class="tab-btn active" data-tab="tab-users">Users</button>
+  <button class="tab-btn" data-tab="tab-subjects">Subjects</button>
+  <button class="tab-btn" data-tab="tab-classes">Classes</button>
+  <button class="tab-btn" data-tab="tab-audit">Audit Log</button>
+</div>
+<!-- Users -->
+<div id="tab-users" class="tab-panel active">
+  <div class="page-header" style="margin-bottom:12px">
+    <span style="font-weight:600">System Users ({{ users|length }})</span>
+    <button class="btn btn-primary btn-sm" data-modal="addUserModal">+ Add User</button>
+  </div>
+  <div class="card"><div class="table-responsive"><table>
+    <thead><tr><th>Name</th><th>Username</th><th>Email</th><th>Role</th><th>Last Login</th><th>Status</th></tr></thead>
+    <tbody>
+      {% for u in users %}
+      <tr>
+        <td style="font-weight:500">{{ u.full_name }}</td>
+        <td><code style="background:var(--gray-100);padding:2px 6px;border-radius:4px;font-size:.82rem">{{ u.username }}</code></td>
+        <td style="font-size:.82rem;color:var(--gray-500)">{{ u.email }}</td>
+        <td><span class="badge badge-navy">{{ u.role_name.replace('_',' ').title() }}</span></td>
+        <td style="font-size:.8rem;color:var(--gray-500)">{{ u.last_login[:16] if u.last_login else 'Never' }}</td>
+        <td><span class="badge {{ 'badge-green' if u.is_active else 'badge-gray' }}">{{ 'Active' if u.is_active else 'Inactive' }}</span></td>
+      </tr>
+      {% endfor %}
+    </tbody>
+  </table></div></div>
+</div>
+<!-- Subjects -->
+<div id="tab-subjects" class="tab-panel">
+  <div class="page-header" style="margin-bottom:12px">
+    <span style="font-weight:600">Subjects</span>
+    <button class="btn btn-primary btn-sm" data-modal="addSubjectModal">+ Add Subject</button>
+  </div>
+  <div class="card"><div class="table-responsive"><table>
+    <thead><tr><th>Subject</th><th>Code</th><th>Department</th></tr></thead>
+    <tbody>
+      {% for s in subjects %}
+      <tr><td style="font-weight:500">{{ s.name }}</td><td><span class="badge badge-blue">{{ s.code }}</span></td><td>{{ s.dept_name or '—' }}</td></tr>
+      {% endfor %}
+    </tbody>
+  </table></div></div>
+</div>
+<!-- Classes -->
+<div id="tab-classes" class="tab-panel">
+  <div class="card"><div class="table-responsive"><table>
+    <thead><tr><th>Class</th><th>Level</th><th>Students</th></tr></thead>
+    <tbody>
+      {% for c in classes %}
+      <tr><td style="font-weight:500">{{ c.name }}</td><td>{{ c.level }}</td><td><span class="badge badge-green">{{ c.student_count }}</span></td></tr>
+      {% endfor %}
+    </tbody>
+  </table></div></div>
+</div>
+<!-- Audit -->
+<div id="tab-audit" class="tab-panel">
+  <div class="card"><div class="table-responsive"><table>
+    <thead><tr><th>Action</th><th>Table</th><th>User</th><th>IP</th><th>Time</th></tr></thead>
+    <tbody>
+      {% for a in audit %}
+      <tr>
+        <td>{{ a.action }}</td><td>{{ a.table_name or '—' }}</td>
+        <td style="font-size:.82rem">{{ a.full_name or 'System' }}</td>
+        <td style="font-size:.8rem;color:var(--gray-500)">{{ a.ip_address or '—' }}</td>
+        <td style="font-size:.8rem;color:var(--gray-500)">{{ a.created_at[:16] }}</td>
+      </tr>
+      {% else %}
+      <tr><td colspan="5" style="text-align:center;padding:32px;color:var(--gray-400)">No audit logs yet.</td></tr>
+      {% endfor %}
+    </tbody>
+  </table></div></div>
+</div>
+<!-- Modals -->
+<div class="modal-overlay" id="addUserModal">
+  <div class="modal"><div class="modal-header"><span class="modal-title">Add System User</span><button class="modal-close" data-close-modal="addUserModal">✕</button></div>
+  <div class="modal-body">
+    <form method="POST" action="{{ url_for('admin.add_user') }}" data-validate>
+      <div class="form-group"><label class="form-label">Full Name *</label><input type="text" name="full_name" class="form-control" required></div>
+      <div class="form-grid">
+        <div class="form-group"><label class="form-label">Username *</label><input type="text" name="username" class="form-control" required></div>
+        <div class="form-group"><label class="form-label">Email *</label><input type="email" name="email" class="form-control" required></div>
+        <div class="form-group"><label class="form-label">Password *</label><input type="password" name="password" class="form-control" required></div>
+        <div class="form-group"><label class="form-label">Role *</label>
+          <select name="role_id" class="form-select" required>{% for r in roles %}<option value="{{ r.id }}">{{ r.name.replace('_',' ').title() }}</option>{% endfor %}</select>
+        </div>
+      </div>
+      <div class="modal-footer" style="padding:0;margin-top:16px">
+        <button type="button" class="btn btn-outline" data-close-modal="addUserModal">Cancel</button>
+        <button type="submit" class="btn btn-primary">Create User</button>
+      </div>
+    </form>
+  </div></div>
+</div>
+<div class="modal-overlay" id="addSubjectModal">
+  <div class="modal"><div class="modal-header"><span class="modal-title">Add Subject</span><button class="modal-close" data-close-modal="addSubjectModal">✕</button></div>
+  <div class="modal-body">
+    <form method="POST" action="{{ url_for('admin.add_subject') }}" data-validate>
+      <div class="form-group"><label class="form-label">Subject Name *</label><input type="text" name="name" class="form-control" required></div>
+      <div class="form-grid">
+        <div class="form-group"><label class="form-label">Code *</label><input type="text" name="code" class="form-control" required placeholder="e.g. MATH"></div>
+        <div class="form-group"><label class="form-label">Department</label>
+          <select name="department_id" class="form-select"><option value="">None</option>{% for d in departments %}<option value="{{ d.id }}">{{ d.name }}</option>{% endfor %}</select>
+        </div>
+      </div>
+      <div class="modal-footer" style="padding:0;margin-top:16px">
+        <button type="button" class="btn btn-outline" data-close-modal="addSubjectModal">Cancel</button>
+        <button type="submit" class="btn btn-primary">Add Subject</button>
+      </div>
+    </form>
+  </div></div>
+</div>
+{% endblock %}

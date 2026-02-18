@@ -1,0 +1,76 @@
+{% extends 'base.html' %}
+{% block title %}{{ exam.name }}{% endblock %}
+{% block breadcrumb %}Exams / {{ exam.name }}{% endblock %}
+{% block content %}
+<div class="page-header">
+  <div>
+    <h1 class="page-title">{{ exam.name }}</h1>
+    <p class="page-subtitle">{{ exam.class_name }} · {{ exam.term_name }} · Max: {{ exam.max_marks }} marks</p>
+  </div>
+  <a href="{{ url_for('exams.index') }}" class="btn btn-outline">← Back</a>
+</div>
+
+<div style="display:grid;grid-template-columns:1fr 1fr;gap:20px">
+  <!-- Enter marks form -->
+  <div class="card">
+    <div class="card-header"><span class="card-title">Enter Marks</span></div>
+    <div class="card-body">
+      <form method="POST" action="{{ url_for('exams.enter_marks', exam_id=exam.id) }}" data-validate>
+        <div class="form-group">
+          <label class="form-label">Student *</label>
+          <select name="student_id" class="form-select" required>
+            <option value="">Select student</option>
+            {% for s in students %}<option value="{{ s.id }}">{{ s.full_name }} ({{ s.admission_no }})</option>{% endfor %}
+          </select>
+        </div>
+        <div class="form-group">
+          <label class="form-label">Subject *</label>
+          <select name="subject_id" class="form-select" required>
+            <option value="">Select subject</option>
+            {% for s in subjects %}<option value="{{ s.id }}">{{ s.name }}</option>{% endfor %}
+          </select>
+        </div>
+        <div class="form-group">
+          <label class="form-label">Marks (out of {{ exam.max_marks }}) *</label>
+          <input type="number" name="marks" class="form-control" min="0" max="{{ exam.max_marks }}" step="0.5" required>
+        </div>
+        <button type="submit" class="btn btn-primary" style="width:100%;justify-content:center">Save Marks</button>
+      </form>
+      <!-- Grade scale -->
+      <div style="margin-top:20px;padding:14px;background:var(--gray-50);border-radius:8px">
+        <div style="font-size:.78rem;font-weight:600;color:var(--gray-500);text-transform:uppercase;margin-bottom:8px">Grade Scale</div>
+        <div style="display:flex;gap:8px;flex-wrap:wrap">
+          {% for grade,min_pct,color in [('A','80%','badge-green'),('B','65%','badge-blue'),('C','50%','badge-gold'),('D','40%','badge-gray'),('E','0%','badge-rose')] %}
+          <span class="badge {{ color }}">{{ grade }} ≥{{ min_pct }}</span>
+          {% endfor %}
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Results table -->
+  <div class="card">
+    <div class="card-header">
+      <span class="card-title">Results ({{ results|length }} entries)</span>
+      <button onclick="exportTableCSV('resultsTable','{{ exam.name }}.csv')" class="btn btn-outline btn-sm">⬇ CSV</button>
+    </div>
+    <div class="table-responsive" style="max-height:480px;overflow-y:auto">
+      <table id="resultsTable">
+        <thead><tr><th>Student</th><th>Subject</th><th>Marks</th><th>Grade</th></tr></thead>
+        <tbody>
+          {% for r in results %}
+          <tr>
+            <td style="font-size:.82rem">{{ r.full_name }}</td>
+            <td style="font-size:.82rem;color:var(--gray-500)">{{ r.subject_name }}</td>
+            <td style="font-weight:600">{{ r.marks }}</td>
+            <td><span class="badge {{ 'badge-green' if r.grade=='A' else 'badge-blue' if r.grade=='B' else 'badge-gold' if r.grade=='C' else 'badge-rose' }}">{{ r.grade }}</span></td>
+          </tr>
+          {% else %}
+          <tr><td colspan="4" style="text-align:center;padding:32px;color:var(--gray-400)">No results yet.</td></tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+  </div>
+</div>
+{% endblock %}

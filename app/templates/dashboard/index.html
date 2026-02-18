@@ -1,0 +1,215 @@
+{% extends 'base.html' %}
+{% block title %}Dashboard{% endblock %}
+{% block breadcrumb %}Dashboard{% endblock %}
+
+{% block content %}
+<div class="page-header">
+  <div>
+    <h1 class="page-title">Dashboard</h1>
+    <p class="page-subtitle">Welcome back, {{ current_user.full_name }} — {{ today }}</p>
+  </div>
+  <div style="display:flex;gap:10px">
+    <a href="{{ url_for('students.add') }}" class="btn btn-sky">+ Enroll Student</a>
+    <a href="{{ url_for('fees.add_payment') }}" class="btn btn-gold">Record Payment</a>
+  </div>
+</div>
+
+<!-- Stats -->
+<div class="stats-grid">
+  <div class="stat-card blue">
+    <div class="stat-icon">👨‍🎓</div>
+    <div class="stat-info">
+      <div class="stat-value">{{ stats.students }}</div>
+      <div class="stat-label">Enrolled Students</div>
+      <div class="stat-change up">↑ Active learners</div>
+    </div>
+  </div>
+  <div class="stat-card green">
+    <div class="stat-icon">👩‍🏫</div>
+    <div class="stat-info">
+      <div class="stat-value">{{ stats.staff }}</div>
+      <div class="stat-label">Teaching Staff</div>
+    </div>
+  </div>
+  <div class="stat-card gold">
+    <div class="stat-icon">💰</div>
+    <div class="stat-info">
+      <div class="stat-value">{{ "KES {:,.0f}".format(stats.paid_fees) }}</div>
+      <div class="stat-label">Fees Collected</div>
+      {% if stats.total_fees > 0 %}
+      <div class="stat-change up">{{ "%.0f" % (stats.paid_fees/stats.total_fees*100) }}% collection rate</div>
+      {% endif %}
+    </div>
+  </div>
+  <div class="stat-card rose">
+    <div class="stat-icon">⚠️</div>
+    <div class="stat-info">
+      <div class="stat-value">{{ stats.unpaid }}</div>
+      <div class="stat-label">Unpaid Invoices</div>
+    </div>
+  </div>
+  <div class="stat-card purple">
+    <div class="stat-icon">📚</div>
+    <div class="stat-info">
+      <div class="stat-value">{{ stats.books }}</div>
+      <div class="stat-label">Library Books</div>
+    </div>
+  </div>
+  <div class="stat-card navy">
+    <div class="stat-icon">📢</div>
+    <div class="stat-info">
+      <div class="stat-value">{{ stats.announcements }}</div>
+      <div class="stat-label">Announcements</div>
+    </div>
+  </div>
+</div>
+
+<!-- Today Attendance Banner -->
+{% if att and att.total %}
+<div style="background:linear-gradient(135deg,var(--navy),var(--navy-400));border-radius:var(--radius-lg);padding:20px 24px;margin-bottom:24px;display:flex;align-items:center;gap:24px;flex-wrap:wrap">
+  <div style="color:white">
+    <div style="font-size:.8rem;opacity:.7;margin-bottom:4px;text-transform:uppercase;letter-spacing:.06em">Today's Attendance — {{ today }}</div>
+    <div style="font-size:1.5rem;font-weight:700">{{ att.present or 0 }} / {{ att.total }} Present</div>
+  </div>
+  <div style="display:flex;gap:20px;margin-left:auto;flex-wrap:wrap">
+    <div style="text-align:center">
+      <div style="font-size:1.4rem;font-weight:700;color:#4ade80">{{ att.present or 0 }}</div>
+      <div style="font-size:.75rem;color:rgba(255,255,255,.6)">Present</div>
+    </div>
+    <div style="text-align:center">
+      <div style="font-size:1.4rem;font-weight:700;color:#f87171">{{ att.absent or 0 }}</div>
+      <div style="font-size:.75rem;color:rgba(255,255,255,.6)">Absent</div>
+    </div>
+    <div style="text-align:center">
+      <div style="font-size:1.4rem;font-weight:700;color:var(--gold-light)">{{ att.late or 0 }}</div>
+      <div style="font-size:.75rem;color:rgba(255,255,255,.6)">Late</div>
+    </div>
+  </div>
+  <a href="{{ url_for('attendance.index') }}" class="btn btn-gold" style="margin-left:auto">Take Register →</a>
+</div>
+{% endif %}
+
+<div class="dashboard-grid">
+  <!-- Left column -->
+  <div style="display:flex;flex-direction:column;gap:20px">
+    <!-- Fee Collection Chart -->
+    <div class="card">
+      <div class="card-header">
+        <span class="card-title">Fee Collection by Class</span>
+        <a href="{{ url_for('fees.index') }}" class="btn btn-outline btn-sm">View All</a>
+      </div>
+      <div class="card-body">
+        <canvas id="feeChart" height="180"></canvas>
+      </div>
+    </div>
+
+    <!-- Recent Students -->
+    <div class="card">
+      <div class="card-header">
+        <span class="card-title">Recently Enrolled Students</span>
+        <a href="{{ url_for('students.index') }}" class="btn btn-outline btn-sm">View All</a>
+      </div>
+      <div class="table-responsive">
+        <table>
+          <thead>
+            <tr><th>Student</th><th>Admission No.</th><th>Class</th><th>Date</th><th></th></tr>
+          </thead>
+          <tbody>
+            {% for s in recent_students %}
+            <tr>
+              <td>
+                <div class="student-cell">
+                  <div class="student-avatar {{ 'female' if s.gender=='F' else '' }}">{{ s.full_name[0] }}</div>
+                  <div class="student-info"><strong>{{ s.full_name }}</strong><span>{{ s.gender }}</span></div>
+                </div>
+              </td>
+              <td><span class="badge badge-gray">{{ s.admission_no }}</span></td>
+              <td>{{ s.class_name or '—' }}</td>
+              <td style="color:var(--gray-500);font-size:.8rem">{{ s.admission_date }}</td>
+              <td><a href="{{ url_for('students.view', id=s.id) }}" class="btn btn-outline btn-xs">View</a></td>
+            </tr>
+            {% endfor %}
+          </tbody>
+        </table>
+      </div>
+    </div>
+  </div>
+
+  <!-- Right column -->
+  <div style="display:flex;flex-direction:column;gap:20px">
+    <!-- Quick Actions -->
+    <div class="card">
+      <div class="card-header"><span class="card-title">Quick Actions</span></div>
+      <div class="card-body" style="padding:16px">
+        <a href="{{ url_for('students.add') }}" class="quick-action">
+          <div class="qa-icon" style="background:rgba(61,127,212,.1);color:var(--sky)">👨‍🎓</div>
+          <div class="qa-text"><strong>Enroll Student</strong><span>Register new student</span></div>
+        </a>
+        <a href="{{ url_for('fees.add_payment') }}" class="quick-action">
+          <div class="qa-icon" style="background:rgba(232,168,50,.1);color:var(--gold)">💰</div>
+          <div class="qa-text"><strong>Record Payment</strong><span>Cash, Bank or M-Pesa</span></div>
+        </a>
+        <a href="{{ url_for('attendance.index') }}" class="quick-action">
+          <div class="qa-icon" style="background:rgba(16,185,129,.1);color:var(--emerald)">📋</div>
+          <div class="qa-text"><strong>Take Attendance</strong><span>Daily class register</span></div>
+        </a>
+        <a href="{{ url_for('exams.index') }}" class="quick-action">
+          <div class="qa-icon" style="background:rgba(139,92,246,.1);color:var(--purple)">📝</div>
+          <div class="qa-text"><strong>Enter Marks</strong><span>Exam results entry</span></div>
+        </a>
+        <a href="{{ url_for('reports.report_card') }}" class="quick-action">
+          <div class="qa-icon" style="background:rgba(13,27,62,.1);color:var(--navy)">🖨️</div>
+          <div class="qa-text"><strong>Print Report Card</strong><span>Academic reports</span></div>
+        </a>
+        <a href="{{ url_for('comms.index') }}" class="quick-action">
+          <div class="qa-icon" style="background:rgba(239,68,68,.1);color:var(--rose)">📢</div>
+          <div class="qa-text"><strong>Send SMS/Notice</strong><span>Communicate with parents</span></div>
+        </a>
+      </div>
+    </div>
+
+    <!-- Announcements -->
+    <div class="card">
+      <div class="card-header">
+        <span class="card-title">Announcements</span>
+        <a href="{{ url_for('comms.index') }}" class="btn btn-outline btn-sm">New</a>
+      </div>
+      <div class="card-body" style="padding:0">
+        {% for ann in announcements %}
+        <div class="activity-item" style="padding:14px 20px">
+          <div class="activity-dot {{ ['blue','green','gold','rose'][loop.index0 % 4] }}"></div>
+          <div class="activity-text">
+            <strong style="display:block;font-size:.875rem;color:var(--gray-800)">{{ ann.title }}</strong>
+            <span style="font-size:.8rem;color:var(--gray-500)">{{ ann.content[:80] }}{% if ann.content|length > 80 %}...{% endif %}</span>
+          </div>
+          <div class="activity-time">{{ ann.created_at[:10] }}</div>
+        </div>
+        {% endfor %}
+      </div>
+    </div>
+  </div>
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script>
+const classes = {{ fee_by_class | tojson }};
+createBarChart('feeChart',
+  classes.map(c => c[0]),
+  [
+    {
+      label: 'Collected',
+      data: classes.map(c => c[1]),
+      backgroundColor: 'rgba(61,127,212,0.8)',
+      borderRadius: 6,
+    },
+    {
+      label: 'Expected',
+      data: classes.map(c => c[2]),
+      backgroundColor: 'rgba(226,232,240,0.8)',
+      borderRadius: 6,
+    }
+  ]
+);
+</script>
+{% endblock %}

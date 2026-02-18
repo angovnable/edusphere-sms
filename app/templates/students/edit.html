@@ -1,0 +1,66 @@
+{% extends 'base.html' %}
+{% block title %}Edit {{ student.full_name }}{% endblock %}
+{% block breadcrumb %}Students / Edit{% endblock %}
+{% block content %}
+<div class="page-header">
+  <h1 class="page-title">Edit Student</h1>
+  <a href="{{ url_for('students.view', id=student.id) }}" class="btn btn-outline">← Back</a>
+</div>
+<div class="card" style="max-width:760px">
+  <div class="card-body">
+    <form method="POST" data-validate>
+      <div class="form-grid">
+        <div class="form-group col-span-2">
+          <label class="form-label">Full Name *</label>
+          <input type="text" name="full_name" value="{{ student.full_name }}" class="form-control" required>
+        </div>
+        <div class="form-group">
+          <label class="form-label">Gender *</label>
+          <select name="gender" class="form-select" required>
+            <option value="M" {{ 'selected' if student.gender=='M' }}>Male</option>
+            <option value="F" {{ 'selected' if student.gender=='F' }}>Female</option>
+          </select>
+        </div>
+        <div class="form-group">
+          <label class="form-label">Date of Birth</label>
+          <input type="date" name="dob" value="{{ student.dob or '' }}" class="form-control">
+        </div>
+        <div class="form-group">
+          <label class="form-label">Class</label>
+          <select name="class_id" class="form-select">
+            <option value="">Select class</option>
+            {% for cls in classes %}
+            <option value="{{ cls.id }}" {{ 'selected' if student.class_id==cls.id }}>{{ cls.name }}</option>
+            {% endfor %}
+          </select>
+        </div>
+        <div class="form-group">
+          <label class="form-label">Stream</label>
+          <select name="stream_id" class="form-select">
+            <option value="">Select stream</option>
+            {% for s in streams %}
+            <option value="{{ s.id }}" {{ 'selected' if student.stream_id==s.id }}>{{ s.name }}</option>
+            {% endfor %}
+          </select>
+        </div>
+        <div class="form-group">
+          <label class="form-label">NEMIS Number</label>
+          <input type="text" name="nemis_no" value="{{ student.nemis_no or '' }}" class="form-control">
+        </div>
+        <div class="form-group">
+          <label class="form-label">Address</label>
+          <input type="text" name="address" value="{{ student.address or '' }}" class="form-control">
+        </div>
+        <div class="form-group col-span-2">
+          <label class="form-label">Medical Notes</label>
+          <textarea name="medical_notes" class="form-control" rows="2">{{ student.medical_notes or '' }}</textarea>
+        </div>
+      </div>
+      <div style="display:flex;gap:10px;justify-content:flex-end">
+        <a href="{{ url_for('students.view', id=student.id) }}" class="btn btn-outline">Cancel</a>
+        <button type="submit" class="btn btn-primary">Save Changes</button>
+      </div>
+    </form>
+  </div>
+</div>
+{% endblock %}

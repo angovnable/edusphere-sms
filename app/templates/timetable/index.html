@@ -1,0 +1,82 @@
+{% extends 'base.html' %}
+{% block title %}Timetable{% endblock %}
+{% block breadcrumb %}Timetable{% endblock %}
+{% block content %}
+<div class="page-header">
+  <div><h1 class="page-title">Timetable & Scheduling</h1></div>
+</div>
+<div class="card" style="margin-bottom:20px"><div class="card-body" style="padding:14px">
+  <form method="GET" style="display:flex;gap:10px">
+    <select name="class_id" class="form-select" style="max-width:200px" onchange="this.form.submit()">
+      <option value="">Select Class</option>
+      {% for c in classes %}<option value="{{ c.id }}" {{ 'selected' if class_id==c.id|string }}>{{ c.name }}</option>{% endfor %}
+    </select>
+  </form>
+</div></div>
+
+{% if class_id %}
+<div class="card" style="margin-bottom:20px"><div class="card-body">
+  <div class="timetable-grid">
+    <div class="tt-header"></div>
+    {% for day in days %}<div class="tt-header">{{ day }}</div>{% endfor %}
+    {% for period in periods %}
+    <div class="tt-period">Period {{ period }}</div>
+    {% for day in days %}
+    {% set slot = grid.get((day, period)) %}
+    <div class="tt-cell {{ 'filled' if slot else '' }}" onclick="openSlotModal('{{ day }}','{{ period }}')">
+      {% if slot %}
+      <div class="tt-subject">{{ slot.subject_name }}</div>
+      <div class="tt-teacher">{{ slot.teacher_name }}</div>
+      {% if slot.room %}<div class="tt-teacher">📍 {{ slot.room }}</div>{% endif %}
+      {% else %}
+      <div style="color:var(--gray-300);font-size:.72rem;text-align:center;padding-top:10px">+</div>
+      {% endif %}
+    </div>
+    {% endfor %}
+    {% endfor %}
+  </div>
+</div></div>
+{% else %}
+<div class="empty-state"><div class="empty-icon">🗓️</div><h3>Select a class</h3><p>Choose a class to view and edit its timetable.</p></div>
+{% endif %}
+
+<!-- Add Slot Modal -->
+<div class="modal-overlay" id="slotModal">
+  <div class="modal">
+    <div class="modal-header"><span class="modal-title">Add/Edit Timetable Slot</span><button class="modal-close" data-close-modal="slotModal">✕</button></div>
+    <div class="modal-body">
+      <form method="POST" action="{{ url_for('timetable.add_slot') }}" data-validate>
+        <input type="hidden" name="class_id" value="{{ class_id }}">
+        <input type="hidden" name="day" id="slot-day">
+        <input type="hidden" name="period" id="slot-period">
+        <div class="form-grid">
+          <div class="form-group"><label class="form-label">Day</label><input type="text" id="day-display" class="form-control" readonly style="background:var(--gray-100)"></div>
+          <div class="form-group"><label class="form-label">Period</label><input type="text" id="period-display" class="form-control" readonly style="background:var(--gray-100)"></div>
+          <div class="form-group"><label class="form-label">Subject *</label>
+            <select name="subject_id" class="form-select" required><option value="">Select</option>{% for s in subjects %}<option value="{{ s.id }}">{{ s.name }}</option>{% endfor %}</select>
+          </div>
+          <div class="form-group"><label class="form-label">Teacher *</label>
+            <select name="staff_id" class="form-select" required><option value="">Select</option>{% for s in staff %}<option value="{{ s.id }}">{{ s.full_name }}</option>{% endfor %}</select>
+          </div>
+          <div class="form-group col-span-2"><label class="form-label">Room</label><input type="text" name="room" class="form-control" placeholder="e.g. Room 4A"></div>
+        </div>
+        <div class="modal-footer" style="padding:0;margin-top:16px">
+          <button type="button" class="btn btn-outline" data-close-modal="slotModal">Cancel</button>
+          <button type="submit" class="btn btn-primary">Save Slot</button>
+        </div>
+      </form>
+    </div>
+  </div>
+</div>
+{% endblock %}
+{% block scripts %}
+<script>
+function openSlotModal(day, period) {
+  document.getElementById('slot-day').value = day;
+  document.getElementById('slot-period').value = period;
+  document.getElementById('day-display').value = day;
+  document.getElementById('period-display').value = 'Period ' + period;
+  openModal('slotModal');
+}
+</script>
+{% endblock %}

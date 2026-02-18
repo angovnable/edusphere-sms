@@ -1,0 +1,38 @@
+{% extends 'base.html' %}
+{% block title %}Fee Structures{% endblock %}
+{% block breadcrumb %}Fees / Structures{% endblock %}
+{% block content %}
+<div class="page-header">
+  <h1 class="page-title">Fee Structures</h1>
+  <div style="display:flex;gap:8px">
+    <a href="{{ url_for('fees.index') }}" class="btn btn-outline">← Back</a>
+    <a href="{{ url_for('fees.add_structure') }}" class="btn btn-primary">+ New Structure</a>
+  </div>
+</div>
+<div class="card">
+  <div class="table-responsive">
+    <table>
+      <thead><tr><th>Name</th><th>Class</th><th>Term</th><th>Items</th><th>Total</th><th>Actions</th></tr></thead>
+      <tbody>
+        {% for s in structures %}
+        <tr>
+          <td style="font-weight:500">{{ s.name }}</td>
+          <td>{{ s.class_name or 'All' }}</td>
+          <td>{{ s.term_name or '—' }}</td>
+          <td><span class="badge badge-blue">{{ s.item_count }} items</span></td>
+          <td style="font-weight:600">KES {{ "{:,.0f}".format(s.total) }}</td>
+          <td>
+            <form method="POST" action="{{ url_for('fees.generate_invoices') }}" style="display:inline">
+              <input type="hidden" name="structure_id" value="{{ s.id }}">
+              <button type="submit" class="btn btn-gold btn-xs" data-confirm="Generate invoices for all students in this class?">Generate Invoices</button>
+            </form>
+          </td>
+        </tr>
+        {% else %}
+        <tr><td colspan="6" style="text-align:center;padding:32px;color:var(--gray-400)">No fee structures created yet.</td></tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+</div>
+{% endblock %}

@@ -1,0 +1,46 @@
+{% extends 'base.html' %}
+{% block title %}Attendance Summary{% endblock %}
+{% block breadcrumb %}Reports / Attendance{% endblock %}
+{% block content %}
+<div class="page-header">
+  <h1 class="page-title">Attendance Summary</h1>
+  <div style="display:flex;gap:8px">
+    <a href="{{ url_for('reports.index') }}" class="btn btn-outline">← Back</a>
+    {% if data %}<button onclick="exportTableCSV('attTable','attendance.csv')" class="btn btn-outline">⬇ CSV</button>{% endif %}
+  </div>
+</div>
+<form method="GET" style="margin-bottom:20px;display:flex;gap:10px">
+  <select name="class_id" class="form-select" style="max-width:200px" onchange="this.form.submit()">
+    <option value="">Select Class</option>
+    {% for c in classes %}<option value="{{ c.id }}" {{ 'selected' if class_id==c.id|string }}>{{ c.name }}</option>{% endfor %}
+  </select>
+</form>
+{% if data %}
+<div class="card"><div class="table-responsive">
+  <table id="attTable">
+    <thead><tr><th>Student</th><th>Adm. No.</th><th>Present</th><th>Absent</th><th>Late</th><th>Total Days</th><th>Rate</th></tr></thead>
+    <tbody>
+      {% for r in data %}
+      <tr>
+        <td style="font-weight:500">{{ r['full_name'] }}</td>
+        <td><span class="badge badge-gray">{{ r['admission_no'] }}</span></td>
+        <td style="color:var(--emerald);font-weight:600">{{ r['present'] or 0 }}</td>
+        <td style="color:var(--rose);font-weight:600">{{ r['absent'] or 0 }}</td>
+        <td style="color:var(--amber);font-weight:600">{{ r['late'] or 0 }}</td>
+        <td>{{ r['total'] or 0 }}</td>
+        <td>
+          {% set rate = (r['rate'] or 0)|int %}
+          <div style="display:flex;align-items:center;gap:8px">
+            <div class="progress" style="width:80px"><div class="progress-bar {{ 'green' if rate>=85 else 'gold' if rate>=70 else 'rose' }}" style="width:{{ rate }}%"></div></div>
+            <span style="font-size:.875rem;font-weight:600;color:{{ 'var(--emerald)' if rate>=85 else 'var(--amber)' if rate>=70 else 'var(--rose)' }}">{{ rate }}%</span>
+          </div>
+        </td>
+      </tr>
+      {% endfor %}
+    </tbody>
+  </table>
+</div></div>
+{% else %}
+<div class="empty-state"><div class="empty-icon">📋</div><h3>Select a class</h3></div>
+{% endif %}
+{% endblock %}

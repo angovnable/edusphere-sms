@@ -1,0 +1,23 @@
+{% extends 'base.html' %}
+{% block title %}Parent Portal{% endblock %}
+{% block breadcrumb %}Parent Portal{% endblock %}
+{% block content %}
+<div class="page-header"><div><h1 class="page-title">Parent Portal</h1><p class="page-subtitle">View your children's academic progress and fees</p></div></div>
+<div style="display:grid;grid-template-columns:repeat(auto-fill,minmax(280px,1fr));gap:20px">
+  {% for s in students %}
+  <div class="card" style="cursor:pointer;transition:.2s" onclick="window.location='{{ url_for('parent.child', id=s.id) }}'">
+    <div class="card-body" style="text-align:center;padding:32px 24px">
+      <div class="student-avatar {{ 'female' if s.gender=='F' else '' }}" style="width:60px;height:60px;font-size:1.4rem;margin:0 auto 16px">{{ s.full_name[0] }}</div>
+      <h3 style="font-family:'DM Serif Display',serif;color:var(--navy);margin-bottom:4px">{{ s.full_name }}</h3>
+      <div style="display:flex;gap:8px;justify-content:center;margin-top:8px">
+        <span class="badge badge-gray">{{ s.admission_no }}</span>
+        <span class="badge badge-blue">{{ s.class_name }} {{ s.stream_name }}</span>
+      </div>
+      <a href="{{ url_for('parent.child', id=s.id) }}" class="btn btn-primary" style="margin-top:16px;width:100%;justify-content:center">View Details →</a>
+    </div>
+  </div>
+  {% else %}
+  <div class="empty-state"><div class="empty-icon">👨‍👩‍👧</div><h3>No children linked</h3><p>Contact the school to link your children to your account.</p></div>
+  {% endfor %}
+</div>
+{% endblock %}

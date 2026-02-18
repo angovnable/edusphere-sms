@@ -1,0 +1,179 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>{% block title %}Dashboard{% endblock %} — EduSphere SMS</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link href="https://fonts.googleapis.com/css2?family=DM+Serif+Display:ital@0;1&family=DM+Sans:ital,opsz,wght@0,9..40,300;0,9..40,400;0,9..40,500;0,9..40,600;0,9..40,700;1,9..40,400&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="{{ url_for('static', filename='css/main.css') }}">
+  <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.0/dist/chart.umd.min.js"></script>
+  {% block head %}{% endblock %}
+</head>
+<body>
+<div class="app-layout">
+
+  <!-- ── SIDEBAR ───────────────────────────────────────────────── -->
+  <nav class="sidebar" id="sidebar">
+    <div class="sidebar-brand">
+      <div class="brand-icon">🎓</div>
+      <div class="brand-text">
+        <strong>EduSphere</strong>
+        <span>School Management</span>
+      </div>
+    </div>
+
+    {% set role = current_user.role_name if current_user else '' %}
+    {% set p = request.path %}
+
+    <!-- Main -->
+    <div class="nav-section">
+      <div class="nav-section-label">Main</div>
+      <a href="{{ url_for('dashboard.index') }}" class="nav-item {% if p == '/' or p.startswith('/dashboard') %}active{% endif %}">
+        <span class="nav-icon">📊</span> Dashboard
+      </a>
+    </div>
+
+    {% if role in ['master_admin','admin','teacher','bursar'] %}
+    <!-- Academic -->
+    <div class="nav-section">
+      <div class="nav-section-label">Academic</div>
+      <a href="{{ url_for('students.index') }}" class="nav-item {% if p.startswith('/students') %}active{% endif %}">
+        <span class="nav-icon">👨‍🎓</span> Students
+      </a>
+      <a href="{{ url_for('attendance.index') }}" class="nav-item {% if p.startswith('/attendance') %}active{% endif %}">
+        <span class="nav-icon">📋</span> Attendance
+      </a>
+      <a href="{{ url_for('exams.index') }}" class="nav-item {% if p.startswith('/exams') %}active{% endif %}">
+        <span class="nav-icon">📝</span> Exams & Results
+      </a>
+      <a href="{{ url_for('cbc.index') }}" class="nav-item {% if p.startswith('/cbc') %}active{% endif %}">
+        <span class="nav-icon">🌱</span> CBC Management
+      </a>
+      <a href="{{ url_for('timetable.index') }}" class="nav-item {% if p.startswith('/timetable') %}active{% endif %}">
+        <span class="nav-icon">🗓️</span> Timetable
+      </a>
+    </div>
+    {% endif %}
+
+    {% if role in ['master_admin','admin','bursar'] %}
+    <!-- Finance -->
+    <div class="nav-section">
+      <div class="nav-section-label">Finance</div>
+      <a href="{{ url_for('fees.index') }}" class="nav-item {% if p.startswith('/fees') %}active{% endif %}">
+        <span class="nav-icon">💰</span> Fees & Finance
+      </a>
+    </div>
+    {% endif %}
+
+    {% if role in ['master_admin','admin','teacher','bursar'] %}
+    <!-- Operations -->
+    <div class="nav-section">
+      <div class="nav-section-label">Operations</div>
+      <a href="{{ url_for('staff.index') }}" class="nav-item {% if p.startswith('/staff') %}active{% endif %}">
+        <span class="nav-icon">👩‍🏫</span> Staff
+      </a>
+      <a href="{{ url_for('discipline.index') }}" class="nav-item {% if p.startswith('/discipline') %}active{% endif %}">
+        <span class="nav-icon">⚖️</span> Discipline
+      </a>
+      <a href="{{ url_for('comms.index') }}" class="nav-item {% if p.startswith('/comms') %}active{% endif %}">
+        <span class="nav-icon">📢</span> Communications
+      </a>
+      <a href="{{ url_for('inventory.index') }}" class="nav-item {% if p.startswith('/inventory') %}active{% endif %}">
+        <span class="nav-icon">📦</span> Inventory
+      </a>
+      <a href="{{ url_for('library.index') }}" class="nav-item {% if p.startswith('/library') %}active{% endif %}">
+        <span class="nav-icon">📚</span> Library
+      </a>
+    </div>
+    {% endif %}
+
+    {% if role in ['master_admin','admin'] %}
+    <!-- Reports & Analytics -->
+    <div class="nav-section">
+      <div class="nav-section-label">Reports</div>
+      <a href="{{ url_for('analytics.index') }}" class="nav-item {% if p.startswith('/analytics') %}active{% endif %}">
+        <span class="nav-icon">📈</span> Analytics
+      </a>
+      <a href="{{ url_for('reports.index') }}" class="nav-item {% if p.startswith('/reports') %}active{% endif %}">
+        <span class="nav-icon">🖨️</span> Reports
+      </a>
+      <a href="{{ url_for('admin.index') }}" class="nav-item {% if p.startswith('/admin') %}active{% endif %}">
+        <span class="nav-icon">⚙️</span> System Admin
+      </a>
+    </div>
+    {% endif %}
+
+    {% if role == 'parent' %}
+    <div class="nav-section">
+      <div class="nav-section-label">Parent Portal</div>
+      <a href="{{ url_for('parent.index') }}" class="nav-item {% if p.startswith('/parent') %}active{% endif %}">
+        <span class="nav-icon">🏠</span> My Children
+      </a>
+    </div>
+    {% endif %}
+
+    <!-- Sidebar footer -->
+    <div class="sidebar-footer">
+      <div class="sidebar-user">
+        <div class="user-avatar">{{ current_user.full_name[0] if current_user else 'U' }}</div>
+        <div class="user-info">
+          <strong>{{ current_user.full_name if current_user else 'User' }}</strong>
+          <span>{{ (current_user.role_name or '').replace('_',' ').title() if current_user else '' }}</span>
+        </div>
+      </div>
+      <a href="{{ url_for('auth.logout') }}" class="nav-item" style="margin-top:4px;color:rgba(255,100,100,.8)">
+        <span class="nav-icon">🚪</span> Logout
+      </a>
+    </div>
+  </nav>
+
+  <!-- ── MAIN CONTENT ──────────────────────────────────────────── -->
+  <div class="main-content">
+
+    <!-- Topbar -->
+    <header class="topbar">
+      <button class="icon-btn" id="mobile-toggle" style="display:none">☰</button>
+      <div class="topbar-breadcrumb">
+        <span>EduSphere</span>
+        <svg viewBox="0 0 20 20" fill="currentColor"><path d="M7.21 14.77a.75.75 0 01.02-1.06L11.168 10 7.23 6.29a.75.75 0 111.04-1.08l4.5 4.25a.75.75 0 010 1.08l-4.5 4.25a.75.75 0 01-1.06-.02z"/></svg>
+        <span class="current">{% block breadcrumb %}Dashboard{% endblock %}</span>
+      </div>
+      <div class="topbar-actions">
+        <div class="topbar-search">
+          <span class="search-icon">🔍</span>
+          <input type="text" placeholder="Search..." id="global-search">
+        </div>
+        <span class="term-badge">Term 1 · 2025</span>
+        <button class="icon-btn" onclick="window.location.href='{{ url_for('comms.index') }}'">
+          📢
+          <span class="notif-dot"></span>
+        </button>
+        <button class="icon-btn" onclick="window.location.href='{{ url_for('reports.index') }}'">🖨️</button>
+      </div>
+    </header>
+
+    <!-- Flashed messages -->
+    {% with messages = get_flashed_messages(with_categories=true) %}
+    {% if messages %}
+    <div style="padding:16px 28px 0">
+      {% for cat, msg in messages %}
+      <div class="alert alert-{{ 'success' if cat=='success' else 'danger' if cat=='danger' else 'warning' if cat=='warning' else 'info' }}">
+        {{ msg }}
+      </div>
+      {% endfor %}
+    </div>
+    {% endif %}
+    {% endwith %}
+
+    <!-- Page body -->
+    <main class="page-content">
+      {% block content %}{% endblock %}
+    </main>
+  </div>
+</div>
+
+<script src="{{ url_for('static', filename='js/main.js') }}"></script>
+{% block scripts %}{% endblock %}
+</body>
+</html>

@@ -1,0 +1,42 @@
+{% extends 'base.html' %}
+{% block title %}Reports{% endblock %}
+{% block breadcrumb %}Reports{% endblock %}
+{% block content %}
+<div class="page-header"><h1 class="page-title">Report Generation</h1></div>
+<div style="display:grid;grid-template-columns:repeat(3,1fr);gap:20px">
+  <!-- Report Card -->
+  <div class="card"><div class="card-header"><span class="card-title">📄 Report Card</span></div>
+  <div class="card-body">
+    <form method="GET" action="{{ url_for('reports.report_card') }}" data-validate>
+      <div class="form-group"><label class="form-label">Exam *</label>
+        <select name="exam_id" class="form-select" required><option value="">Select exam</option>{% for e in exams %}<option value="{{ e.id }}">{{ e.name }} — {{ e.class_name }}</option>{% endfor %}</select>
+      </div>
+      <div class="form-group"><label class="form-label">Student *</label>
+        <select name="student_id" class="form-select" required><option value="">Select student</option></select>
+      </div>
+      <button type="submit" class="btn btn-primary" style="width:100%;justify-content:center">Generate →</button>
+    </form>
+  </div></div>
+  <!-- Fee Statement -->
+  <div class="card"><div class="card-header"><span class="card-title">💰 Fee Statement</span></div>
+  <div class="card-body">
+    <form method="GET" action="{{ url_for('reports.fee_statement') }}">
+      <div class="form-group"><label class="form-label">Student</label>
+        <select name="student_id" class="form-select"><option value="">Select student</option>
+          {% for s in classes %}<optgroup label="{{ s.name }}">{% endfor %}</select>
+      </div>
+      <button type="submit" class="btn btn-gold" style="width:100%;justify-content:center">Generate →</button>
+    </form>
+  </div></div>
+  <!-- Attendance Summary -->
+  <div class="card"><div class="card-header"><span class="card-title">📋 Attendance Summary</span></div>
+  <div class="card-body">
+    <form method="GET" action="{{ url_for('reports.attendance_summary') }}">
+      <div class="form-group"><label class="form-label">Class</label>
+        <select name="class_id" class="form-select"><option value="">Select class</option>{% for c in classes %}<option value="{{ c.id }}">{{ c.name }}</option>{% endfor %}</select>
+      </div>
+      <button type="submit" class="btn btn-sky" style="width:100%;justify-content:center">Generate →</button>
+    </form>
+  </div></div>
+</div>
+{% endblock %}

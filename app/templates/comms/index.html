@@ -1,0 +1,50 @@
+{% extends 'base.html' %}
+{% block title %}Communications{% endblock %}
+{% block breadcrumb %}Communications{% endblock %}
+{% block content %}
+<div class="page-header"><h1 class="page-title">Communications</h1></div>
+<div style="display:grid;grid-template-columns:1fr 1fr;gap:20px">
+  <div style="display:flex;flex-direction:column;gap:20px">
+    <!-- New Announcement -->
+    <div class="card"><div class="card-header"><span class="card-title">📢 New Announcement</span></div>
+    <div class="card-body">
+      <form method="POST" action="{{ url_for('comms.add_announcement') }}" data-validate>
+        <div class="form-group"><label class="form-label">Title *</label><input type="text" name="title" class="form-control" required></div>
+        <div class="form-group"><label class="form-label">Target Audience</label>
+          <select name="target" class="form-select"><option value="all">Everyone</option><option value="parents">Parents Only</option><option value="staff">Staff Only</option><option value="students">Students</option></select>
+        </div>
+        <div class="form-group"><label class="form-label">Message *</label><textarea name="content" class="form-control" rows="4" required placeholder="Write your announcement..."></textarea></div>
+        <button type="submit" class="btn btn-primary" style="width:100%;justify-content:center">Publish Announcement</button>
+      </form>
+    </div></div>
+    <!-- Send SMS -->
+    <div class="card"><div class="card-header"><span class="card-title">📱 Send Bulk SMS</span></div>
+    <div class="card-body">
+      <form method="POST" action="{{ url_for('comms.send_sms') }}" data-validate>
+        <div class="form-group"><label class="form-label">Send To</label>
+          <select name="target" class="form-select"><option value="all">All Parents</option><option value="class">Specific Class</option></select>
+        </div>
+        <div class="form-group"><label class="form-label">Message *</label><textarea name="message" class="form-control" rows="3" required placeholder="Your SMS message (max 160 chars)..." maxlength="160"></textarea></div>
+        <div style="font-size:.75rem;color:var(--gray-500);margin-bottom:12px">Note: SMS will be sent via Africa's Talking in production</div>
+        <button type="submit" class="btn btn-sky" style="width:100%;justify-content:center">📤 Send SMS</button>
+      </form>
+    </div></div>
+  </div>
+  <!-- Announcements list -->
+  <div class="card"><div class="card-header"><span class="card-title">Announcements History</span></div>
+  <div class="card-body" style="padding:0">
+    {% for ann in announcements %}
+    <div style="padding:16px 20px;border-bottom:1px solid var(--gray-100)">
+      <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:4px">
+        <strong style="font-size:.9rem">{{ ann.title }}</strong>
+        <span class="badge badge-blue">{{ ann.target }}</span>
+      </div>
+      <p style="font-size:.82rem;color:var(--gray-600);margin-bottom:4px">{{ ann.content[:120] }}{% if ann.content|length>120 %}...{% endif %}</p>
+      <div style="font-size:.75rem;color:var(--gray-400)">{{ ann.created_by_name or 'System' }} · {{ ann.created_at[:16] }}</div>
+    </div>
+    {% else %}
+    <div class="empty-state"><div class="empty-icon">📢</div><h3>No announcements yet</h3></div>
+    {% endfor %}
+  </div></div>
+</div>
+{% endblock %}
