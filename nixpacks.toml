@@ -1,0 +1,8 @@
+[phases.setup]
+nixPkgs = ["python312"]
+
+[phases.install]
+cmds = ["pip install flask gunicorn"]
+
+[start]
+cmd = "gunicorn 'app:create_app()' --bind 0.0.0.0:$PORT"
