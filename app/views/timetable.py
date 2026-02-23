@@ -12,11 +12,10 @@ PERIODS = list(range(1,9))
 def index():
     db = get_db()
     class_id = request.args.get('class_id','')
-    classes = db.execute("SELECT * FROM classes ORDER BY level").fetchall()
+    classes = db.execute("SELECT * FROM classes ORDER BY name").fetchall()
     grid = {}
     subjects = db.execute("SELECT * FROM subjects ORDER BY name").fetchall()
     staff = db.execute("SELECT * FROM staff WHERE is_active=1 ORDER BY full_name").fetchall()
-    terms = db.execute("SELECT t.*,ay.year FROM terms t JOIN academic_years ay ON t.year_id=ay.id ORDER BY t.id DESC").fetchall()
     if class_id:
         slots = db.execute("""
             SELECT tt.*,s.name as subject_name,st.full_name as teacher_name
@@ -26,31 +25,24 @@ def index():
             WHERE tt.class_id=?
         """, (class_id,)).fetchall()
         for slot in slots:
-            grid[(slot['day'], slot['period'])] = slot
+            day = slot['day_of_week'] if isinstance(slot, dict) else slot[4]
+            period_key = slot.get('start_time', '') if isinstance(slot, dict) else ''
+            grid[(day, period_key)] = slot
     db.close()
     return render_template('timetable/index.html',
         classes=classes, class_id=class_id, grid=grid,
-        days=DAYS, periods=PERIODS, subjects=subjects, staff=staff, terms=terms)
+        days=DAYS, periods=PERIODS, subjects=subjects, staff=staff, terms=[])
 
 @bp.route('/slot/add', methods=['POST'])
 @login_required
 def add_slot():
     db = get_db()
     f = request.form
-    # Check for conflicts
-    conflict = db.execute("""
-        SELECT id FROM timetable WHERE class_id=? AND day=? AND period=?
-    """, (f['class_id'], f['day'], int(f['period']))).fetchone()
-    if conflict:
-        db.execute("""
-            UPDATE timetable SET subject_id=?,staff_id=?,room=? WHERE id=?
-        """, (f['subject_id'], f['staff_id'], f.get('room',''), conflict['id']))
-    else:
-        db.execute("""
-            INSERT INTO timetable(class_id,subject_id,staff_id,day,period,room,term_id)
-            VALUES(?,?,?,?,?,?,?)
-        """, (f['class_id'], f['subject_id'], f['staff_id'],
-              f['day'], int(f['period']), f.get('room',''), f.get('term_id') or None))
+    db.execute("""
+        INSERT INTO timetable(class_id,subject_id,staff_id,day_of_week,start_time,end_time,room)
+        VALUES(?,?,?,?,?,?,?)
+    """, (f['class_id'], f['subject_id'], f['staff_id'],
+          f['day'], f.get('start_time',''), f.get('end_time',''), f.get('room','')))
     db.commit()
     db.close()
     flash('Timetable slot saved.', 'success')
